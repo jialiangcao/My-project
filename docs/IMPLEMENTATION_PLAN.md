@@ -6,7 +6,7 @@ your stats and what you see. Each part ends in something you can play and check.
 | Part | Goal | Status |
 |---|---|---|
 | 1. Movement | Walk, jump, slide and look around a gray-box arena | Done |
-| 2. Networking | Two players see each other move | In progress |
+| 2. Networking | Two players see each other move | Built, needs a test with a friend |
 | 3. Combat | Rifle, health, death, respawn | |
 | 4. Match loop | Rounds, score, winner | |
 | 5. Drug core | Pickups, stat changes, meter | |
@@ -36,14 +36,16 @@ your stats and what you see. Each part ends in something you can play and check.
 
 ## Part 2: Networking
 
-- Add Netcode for GameObjects.
+- Netcode for GameObjects syncs the game. One player hosts and runs the match.
 - `ConnectionManager`: the only class that hosts, joins or leaves. Steam plugs in here later.
-- Simple menu: Host, Join by IP address, Leave.
-- Make `Player` a network prefab. Input and camera are enabled only on the player you own.
-- Sync the sliding state, so opponents see (and can hit) the lower body.
-- Spawn at `SpawnPoints`, one per player.
+  - Online: Unity's relay with a join code, so nobody needs port forwarding.
+  - Local: by IP address, for the same Wi-Fi or testing offline.
+- `ConnectionMenu`: host, join, and the Esc menu.
+- `NetworkPlayer`: input, movement and camera run only on the player you own. Syncs sliding.
+- `SpawnPoints`: one spot per player.
+- `TwoPlayers` scenario: runs two players in one editor.
 
-**Done when:** two instances in Multiplayer Play Mode join and see each other move smoothly.
+**Done when:** two players join by code and see each other move smoothly.
 
 ## Part 3: Combat
 
@@ -92,4 +94,4 @@ your stats and what you see. Each part ends in something you can play and check.
 
 ## Part 8: Later
 
-- 2v2 with team spawns and friendly-fire rules, more weapons, Steam transport and invites.
+- 2v2 with team spawns and friendly-fire rules, more weapons, Steam invites.

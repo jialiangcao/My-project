@@ -6,7 +6,7 @@ namespace Game.Player
     /// Makes the player shorter while sliding: the collider (what can be hit and what bumps into
     /// things), the visible body, and the camera height.
     /// </summary>
-    [RequireComponent(typeof(CharacterController), typeof(PlayerMotor))]
+    [RequireComponent(typeof(CharacterController))]
     public class PlayerStance : MonoBehaviour
     {
         [SerializeField] Transform cameraPivot;
@@ -16,22 +16,23 @@ namespace Game.Player
         [SerializeField, Min(0f)] float cameraSpeed = 6f;
 
         CharacterController controller;
-        PlayerMotor motor;
         float standHeight, eyeGap;
         Vector3 standBodyScale;
+
+        /// <summary>Set by NetworkPlayer, so opponents' bodies get lower on your screen too.</summary>
+        public bool IsLow { get; set; }
 
         void Awake()
         {
             controller = GetComponent<CharacterController>();
-            motor = GetComponent<PlayerMotor>();
             standHeight = controller.height;
             eyeGap = standHeight - cameraPivot.localPosition.y;
             standBodyScale = body.localScale;
         }
 
-        void LateUpdate() // After PlayerMotor has decided whether we're sliding.
+        void LateUpdate() // After every Update, so IsLow is up to date.
         {
-            if (motor.IsSliding) SetHeight(slideHeight);
+            if (IsLow) SetHeight(slideHeight);
             else if (controller.height < standHeight && HasRoomToStand()) SetHeight(standHeight);
 
             Vector3 eye = cameraPivot.localPosition;
