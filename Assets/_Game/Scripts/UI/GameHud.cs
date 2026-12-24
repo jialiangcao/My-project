@@ -47,7 +47,7 @@ namespace Game.UI
 
             crosshair.SetActive(health.IsAlive);
             healthText.text = health.Current.ToString();
-            healthFill.fillAmount = (float)health.Current / Health.Max;
+            healthFill.rectTransform.anchorMax = new Vector2((float)health.Current / Health.Max, 1f);
             ammoText.text = weapon.IsReloading ? "Reloading" : $"{weapon.Ammo} / {weapon.Weapon.magazineSize}";
 
             deathText.gameObject.SetActive(!health.IsAlive);

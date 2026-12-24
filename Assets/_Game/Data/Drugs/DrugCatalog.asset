@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d8addc93475a4f849e2b3a6e3966719, type: 3}
+  m_Name: DrugCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Drugs.DrugCatalog
+  drugs:
+  - {fileID: 11400000, guid: 806a16991cabc4442ad2b1607bf73bb9, type: 2}
+  - {fileID: 11400000, guid: 26e4d0363b81c4521973be7fc3bedf6d, type: 2}

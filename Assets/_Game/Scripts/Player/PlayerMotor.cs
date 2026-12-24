@@ -1,3 +1,4 @@
+using Game.Drugs;
 using UnityEngine;
 
 namespace Game.Player
@@ -6,7 +7,7 @@ namespace Game.Player
     /// Moves the body: walking, jumping, sliding and falling. Uses Unity's CharacterController, which
     /// handles walls, slopes and steps but leaves speed and gravity to us.
     /// </summary>
-    [RequireComponent(typeof(CharacterController), typeof(PlayerInputReader))]
+    [RequireComponent(typeof(CharacterController), typeof(PlayerInputReader), typeof(PlayerStats))]
     public class PlayerMotor : MonoBehaviour
     {
         // Minimum downward push that keeps the controller touching the ground.
@@ -16,6 +17,7 @@ namespace Game.Player
 
         CharacterController controller;
         PlayerInputReader input;
+        PlayerStats stats;
 
         Vector3 horizontalVelocity;
         float verticalVelocity;
@@ -45,6 +47,7 @@ namespace Game.Player
         {
             controller = GetComponent<CharacterController>();
             input = GetComponent<PlayerInputReader>();
+            stats = GetComponent<PlayerStats>();
         }
 
         void OnDisable()
@@ -180,7 +183,8 @@ namespace Game.Player
             bool isStopping = input.Move == Vector2.zero;
             if (isStopping && !IsGrounded && keepAirMomentum) return;
 
-            Vector3 target = direction * Mathf.Min(settings.moveSpeed, airSpeedLimit);
+            float topSpeed = settings.moveSpeed * stats.Get(Stat.MoveSpeed);
+            Vector3 target = direction * Mathf.Min(topSpeed, airSpeedLimit);
             float acceleration = !IsGrounded ? settings.airAcceleration
                                : isStopping ? settings.groundDeceleration
                                : settings.groundAcceleration;
@@ -197,8 +201,9 @@ namespace Game.Player
 
             if (IsSliding) JumpOutOfSlide();
 
-            // Physics: the launch speed that peaks at exactly jumpHeight.
-            verticalVelocity = Mathf.Sqrt(2f * settings.gravity * settings.jumpHeight);
+            // Physics: the launch speed that peaks at exactly this height.
+            float height = settings.jumpHeight * stats.Get(Stat.JumpHeight);
+            verticalVelocity = Mathf.Sqrt(2f * settings.gravity * height);
             timeSinceGrounded = timeSinceJumpPressed = float.PositiveInfinity; // One jump per press.
         }
 

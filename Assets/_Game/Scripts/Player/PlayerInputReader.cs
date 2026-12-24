@@ -14,7 +14,7 @@ namespace Game.Player
 
         InputActionAsset ownActions;
         InputActionMap playerMap;
-        InputAction move, look, jump, slide, fire, reload;
+        InputAction move, look, jump, slide, fire, reload, useDrug1, useDrug2;
 
         /// <summary>x = strafe, y = forward. Length is at most 1.</summary>
         public Vector2 Move { get; private set; }
@@ -37,6 +37,8 @@ namespace Game.Player
         public bool FireHeld { get; private set; }
         public bool FirePressed { get; private set; }
         public bool ReloadPressed { get; private set; }
+        public bool UseDrug1Pressed { get; private set; }
+        public bool UseDrug2Pressed { get; private set; }
 
         void Awake()
         {
@@ -49,6 +51,8 @@ namespace Game.Player
             slide = playerMap.FindAction("Crouch", throwIfNotFound: true);
             fire = playerMap.FindAction("Attack", throwIfNotFound: true);
             reload = playerMap.FindAction("Reload", throwIfNotFound: true);
+            useDrug1 = playerMap.FindAction("UseDrug1", throwIfNotFound: true);
+            useDrug2 = playerMap.FindAction("UseDrug2", throwIfNotFound: true);
         }
 
         void OnEnable() => playerMap.Enable();
@@ -59,6 +63,7 @@ namespace Game.Player
             Move = LookDelta = LookStick = Vector2.zero;
             JumpPressed = SlidePressed = SlideHeld = false;
             FireHeld = FirePressed = ReloadPressed = false;
+            UseDrug1Pressed = UseDrug2Pressed = false;
         }
 
         void OnDestroy() => Destroy(ownActions);
@@ -72,6 +77,8 @@ namespace Game.Player
             FireHeld = fire.IsPressed();
             FirePressed = fire.WasPressedThisFrame();
             ReloadPressed = reload.WasPressedThisFrame();
+            UseDrug1Pressed = useDrug1.WasPressedThisFrame();
+            UseDrug2Pressed = useDrug2.WasPressedThisFrame();
 
             // A mouse reports distance moved; a stick reports a position being held.
             // PlayerLook has to treat them differently, so keep them apart.

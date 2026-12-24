@@ -1049,6 +1049,8 @@ GameObject:
   - component: {fileID: 5621978168013606707}
   - component: {fileID: 6098187201042125176}
   - component: {fileID: 5163576820532764755}
+  - component: {fileID: 2291601287909561704}
+  - component: {fileID: 6025954553715817544}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -1323,6 +1325,34 @@ MonoBehaviour:
   wallLayers:
     serializedVersion: 2
     m_Bits: 4294967035
+--- !u!114 &2291601287909561704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7852646691729264324}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23fbdfad207ff458d9704bcf5a6ce661, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Drugs.PlayerStats
+--- !u!114 &6025954553715817544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7852646691729264324}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d6be2041415642398876aa48b7f1038, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Drugs.DrugSystem
+  ShowTopMostFoldoutHeaderGroup: 1
+  catalog: {fileID: 11400000, guid: aff5e82e1693f44559db06b829f620ae, type: 2}
+  settings: {fileID: 11400000, guid: 894bfe02ea68344bb923e4afb240581d, type: 2}
+  input: {fileID: 7803258271906323377}
 --- !u!1 &7904225650533563365
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,4 +1,5 @@
 using System;
+using Game.Drugs;
 using Game.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace Game.Combat
     /// The shooter's view decides what was hit because everyone sees opponents slightly in the past.
     /// If the host aimed for you, shots that looked perfect on your screen would miss.
     /// </summary>
-    [RequireComponent(typeof(Health), typeof(ShotEffects))]
+    [RequireComponent(typeof(Health), typeof(ShotEffects), typeof(PlayerStats))]
     public class WeaponController : NetworkBehaviour
     {
         // How much network delay the host forgives. Bigger is kinder to laggy players and to cheaters.
@@ -29,6 +30,7 @@ namespace Game.Combat
 
         Health health;
         ShotEffects effects;
+        PlayerStats stats;
 
         // Owner's side.
         float nextShotTime;
@@ -44,6 +46,10 @@ namespace Game.Combat
         public int Ammo { get; private set; }
         public bool IsReloading { get; private set; }
 
+        // The weapon's numbers after drugs. Both halves use these, so they agree.
+        float SecondsPerShot => weapon.SecondsPerShot / stats.Get(Stat.FireRate);
+        float ReloadTime => weapon.reloadTime / stats.Get(Stat.ReloadSpeed);
+
         /// <summary>Runs for the shooter when the host confirms a hit. True if it was a kill.</summary>
         public event Action<bool> HitConfirmed;
 
@@ -51,6 +57,7 @@ namespace Game.Combat
         {
             health = GetComponent<Health>();
             effects = GetComponent<ShotEffects>();
+            stats = GetComponent<PlayerStats>();
         }
 
         public override void OnNetworkSpawn()
@@ -94,7 +101,7 @@ namespace Game.Combat
         void StartReload()
         {
             IsReloading = true;
-            reloadEndTime = Time.time + weapon.reloadTime;
+            reloadEndTime = Time.time + ReloadTime;
             ReloadRpc();
         }
 
@@ -102,7 +109,7 @@ namespace Game.Combat
         {
             // Count from when this shot was due, not from now, or a low frame rate slows the gun.
             float due = Mathf.Max(nextShotTime, Time.time - Time.deltaTime);
-            nextShotTime = due + weapon.SecondsPerShot;
+            nextShotTime = due + SecondsPerShot;
             Ammo--;
 
             Vector2 stray = Random.insideUnitCircle * weapon.spread;
@@ -130,7 +137,7 @@ namespace Game.Combat
         {
             if (!health.IsAlive || hostReloading) return;
             hostReloading = true;
-            hostReloadEndTime = Time.time + weapon.reloadTime;
+            hostReloadEndTime = Time.time + ReloadTime;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -144,7 +151,9 @@ namespace Game.Combat
             if (!targetObject.TryGetComponent(out Health target)) return;
             if (!IsBelievableHit(origin, end, target)) return;
 
-            bool killed = target.TakeDamage(weapon.damage, OwnerClientId);
+            float damage = weapon.damage * stats.Get(Stat.DamageDealt)
+                         * target.GetComponent<PlayerStats>().Get(Stat.DamageTaken);
+            bool killed = target.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(damage)), OwnerClientId);
             HitConfirmedRpc(killed);
         }
 
@@ -161,7 +170,7 @@ namespace Game.Combat
             if (hostReloading || hostAmmo <= 0 || tooFast) return false;
 
             hostAmmo--;
-            hostNextShotTime = Mathf.Max(hostNextShotTime, Time.time) + weapon.SecondsPerShot;
+            hostNextShotTime = Mathf.Max(hostNextShotTime, Time.time) + SecondsPerShot;
             return true;
         }
 

@@ -8,9 +8,9 @@ your stats and what you see. Each part ends in something you can play and check.
 | 1. Movement | Walk, jump, slide and look around a gray-box arena | Done |
 | 2. Networking | Two players see each other move | Built, needs a test with a friend |
 | 3. Combat | Rifle, health, death, respawn | Built, needs a feel check |
-| 4. Match loop | Rounds, score, winner | Next |
-| 5. Drug core | Pickups, stat changes, meter | |
-| 6. Perception | Drugs that alter what you see | |
+| 4. Match loop | Rounds, score, winner | Skipped for now |
+| 5. Drug core | Pickups, stat changes, meter | Built, needs a feel check |
+| 6. Perception | Drugs that alter what you see | Next |
 | 7. Content and polish | More drugs, balance, sound, art | |
 | 8. Later | 2v2, more weapons, Steam | |
 
@@ -71,13 +71,14 @@ your stats and what you see. Each part ends in something you can play and check.
 
 ## Part 5: Drug core
 
-- `DrugDefinition` data: name, duration, meter cost, list of effects.
-- `PlayerStats`: base value times all active modifiers. `PlayerMotor` and the weapon read from it.
-- `DrugSystem`: active drugs and the 0-100 meter, owned by the host.
-- `DrugPickup` in the arena, plus a meter on the HUD.
-- One speed drug, and overdose damage at a high meter.
+- `DrugDefinition` data: name, color, duration, meter cost, list of stat changes. First two: `Rush` and `Iron`.
+- `DrugCatalog`: the list of every drug. A new drug must be added here, or it can't be picked up.
+- `DrugSettings`: how fast the meter falls, and when overdose starts.
+- `PlayerStats`: multiplies all active changes together, starting from 1 each time. `PlayerMotor` and `WeaponController` read from it.
+- `DrugSystem`: carried drugs, active drugs and the 0-100 meter, owned by the host.
+- `DrugPickup`: four in the arena, mirrored so both sides are fair.
+- `DrugHud`: meter, carried drugs, active drugs with time left.
 
-**Decide first:** carry and use on demand (suggested), or use on pickup.
 **Done when:** two overlapping drugs both apply, and your stats return exactly to normal afterwards.
 
 ## Part 6: Perception
@@ -102,8 +103,8 @@ your stats and what you see. Each part ends in something you can play and check.
 
 # Handoff notes
 
-Last updated 2026-12-24. Parts 1 to 3 are built and committed on the `prototype` branch (not pushed).
-Part 4 is next and not started.
+Last updated 2026-12-24. Parts 1, 2, 3 and 5 are built on the `prototype` branch (not pushed).
+Part 4 was skipped for now. Part 6 is next and not started.
 
 ## Decisions
 
@@ -113,13 +114,13 @@ Agreed:
 - Online play uses Unity Relay with join codes. Steam may come later. Local play by IP stays for testing.
 - Each player controls their own movement (not cheat-proof, fine among friends).
 - The shooter's screen decides hits; the host checks they are believable.
-- Rounds: one life each, first to 5.
+- Rounds (when Part 4 is built): one life each, first to 5.
 - Slide: friction slows it. Pressed within 0.15 s of landing, it keeps full speed for 0.6 s. Jumping 0.4 s or more into a slide leaves at the entry speed; earlier keeps only the current speed.
 
 Suggested, not yet agreed:
 
 - The drug meter partly carries over between rounds.
-- Drugs are carried (one or two) and used on demand, instead of used on pickup.
+- Built this way, easy to change: carry up to two drugs and use them with 1 and 2. The same drug twice restarts its time. Dying clears drugs and meter.
 
 ## Not tested yet
 
@@ -136,6 +137,8 @@ Suggested, not yet agreed:
 - **Slide is Left Shift or C, not Ctrl.** macOS uses Ctrl+Space to switch input source, which swallowed the jump.
 - **Player components are off in the prefab on purpose.** `NetworkPlayer` switches them on for the owner.
 - Each editor copy signs in with its own profile (`ConnectionManager.SignIn`); otherwise two test players count as one person.
+- **Player 2 can keep an old copy of the scene after you edit it.** `FreshSceneForPlayer2` (editor only) reloads it before play. Without that, new network objects fail with "NetworkPrefab hash was not found".
+- `Stat` values are saved as numbers in the drug files, so add new stats at the end.
 - Players are on layer 8, `Player`. `WeaponController.wallLayers` is everything else.
 - Red errors in Player 2 about `File/New Scene` or "cannot be used during play mode" come from Unity's own template and tools.
 
