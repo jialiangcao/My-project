@@ -49,6 +49,9 @@ namespace Game.Networking
         /// <summary>What a friend types to join: a code for online games, an IP address for local ones.</summary>
         public string JoinInfo { get; private set; } = "";
 
+        /// <summary>True for a game alone against a bot, which nobody else can join.</summary>
+        public bool IsPractice { get; private set; }
+
         public event Action StateChanged;
 
         void Awake()
@@ -121,6 +124,20 @@ namespace Game.Networking
                 SetState(LinkState.Offline, $"Couldn't host. Port {localPort} may already be in use.");
         }
 
+        /// <summary>
+        /// Play alone against a bot. You still host a game, just one only this computer can reach, so
+        /// everything works exactly as it does online. BotSpawner adds the bot.
+        /// </summary>
+        public void HostPractice()
+        {
+            if (!BeginConnecting()) return;
+
+            IsPractice = true;
+            transport.SetConnectionData("127.0.0.1", localPort, "127.0.0.1");
+            if (!network.StartHost())
+                SetState(LinkState.Offline, $"Couldn't start. Port {localPort} may already be in use.");
+        }
+
         /// <summary>Leave the game, or give up connecting. If you are the host, it ends for everyone.</summary>
         public void Leave()
         {
@@ -154,6 +171,7 @@ namespace Game.Networking
             slots.Clear();
             leavingOnPurpose = false;
             JoinInfo = "";
+            IsPractice = false;
             SetState(LinkState.Connecting);
             return true;
         }
@@ -268,7 +286,8 @@ namespace Game.Networking
 
         int FindFreeSlot()
         {
-            for (int slot = 0; slot < maxPlayers; slot++)
+            int openSlots = IsPractice ? 1 : maxPlayers; // The bot has the other one.
+            for (int slot = 0; slot < openSlots; slot++)
                 if (!slots.ContainsValue(slot)) return slot;
             return -1;
         }

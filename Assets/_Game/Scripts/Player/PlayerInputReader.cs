@@ -4,11 +4,11 @@ using UnityEngine.InputSystem;
 namespace Game.Player
 {
     /// <summary>
-    /// The only class that knows about keys, mice and gamepads. Everything else reads these
-    /// properties. Once networked, this component is enabled only on the player you control.
+    /// The only class that knows about keys, mice and gamepads. Everything else reads
+    /// PlayerControls. This component is enabled only on the player you control.
     /// </summary>
     [DefaultExecutionOrder(-100)] // Run before the components that read this input.
-    public class PlayerInputReader : MonoBehaviour
+    public class PlayerInputReader : PlayerControls
     {
         [SerializeField] InputActionAsset actions;
 
@@ -16,29 +16,7 @@ namespace Game.Player
         InputActionMap playerMap;
         InputAction move, look, jump, slide, fire, reload, useDrug1, useDrug2;
 
-        /// <summary>x = strafe, y = forward. Length is at most 1.</summary>
-        public Vector2 Move { get; private set; }
-
-        /// <summary>Mouse movement this frame, in pixels.</summary>
-        public Vector2 LookDelta { get; private set; }
-
-        /// <summary>Gamepad stick position, from -1 to 1.</summary>
-        public Vector2 LookStick { get; private set; }
-
-        /// <summary>True only during the frame jump was pressed.</summary>
-        public bool JumpPressed { get; private set; }
-
-        /// <summary>True only during the frame slide was pressed.</summary>
-        public bool SlidePressed { get; private set; }
-
-        /// <summary>True for as long as slide is held down.</summary>
-        public bool SlideHeld { get; private set; }
-
-        public bool FireHeld { get; private set; }
-        public bool FirePressed { get; private set; }
-        public bool ReloadPressed { get; private set; }
-        public bool UseDrug1Pressed { get; private set; }
-        public bool UseDrug2Pressed { get; private set; }
+        public override bool IsHuman => true;
 
         void Awake()
         {
@@ -60,10 +38,7 @@ namespace Game.Player
         void OnDisable()
         {
             playerMap.Disable();
-            Move = LookDelta = LookStick = Vector2.zero;
-            JumpPressed = SlidePressed = SlideHeld = false;
-            FireHeld = FirePressed = ReloadPressed = false;
-            UseDrug1Pressed = UseDrug2Pressed = false;
+            ReleaseAll();
         }
 
         void OnDestroy() => Destroy(ownActions);

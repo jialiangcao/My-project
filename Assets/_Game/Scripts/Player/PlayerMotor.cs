@@ -7,7 +7,7 @@ namespace Game.Player
     /// Moves the body: walking, jumping, sliding and falling. Uses Unity's CharacterController, which
     /// handles walls, slopes and steps but leaves speed and gravity to us.
     /// </summary>
-    [RequireComponent(typeof(CharacterController), typeof(PlayerInputReader), typeof(PlayerStats))]
+    [RequireComponent(typeof(CharacterController), typeof(PlayerStats))]
     public class PlayerMotor : MonoBehaviour
     {
         // Minimum downward push that keeps the controller touching the ground.
@@ -16,7 +16,7 @@ namespace Game.Player
         [SerializeField] MovementSettings settings;
 
         CharacterController controller;
-        PlayerInputReader input;
+        PlayerControls input;
         PlayerStats stats;
 
         Vector3 horizontalVelocity;
@@ -46,7 +46,7 @@ namespace Game.Player
         void Awake()
         {
             controller = GetComponent<CharacterController>();
-            input = GetComponent<PlayerInputReader>();
+            input = GetComponent<PlayerControls>();
             stats = GetComponent<PlayerStats>();
         }
 

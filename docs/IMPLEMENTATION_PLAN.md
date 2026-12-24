@@ -93,6 +93,16 @@ your stats and what you see. Each part ends in something you can play and check.
 
 **Done when:** your screen lies to you while your opponent's stays normal and hits stay correct.
 
+## Extra: Practice bot
+
+- "Practice against a bot" in the start menu. You host a private game that only your computer can reach.
+- `PlayerControls`: what a player wants to do. `PlayerInputReader` fills it from keys, `BotInput` from simple rules. Everything else can't tell the difference.
+- `BotInput`: fights when it sees you; otherwise heads for your rough area, a drug or a spawn point. It feels its way around walls, so there is no map to update when the arena changes.
+- `BotSettings` (`Data/Bots/Bot`): aim, reaction time, distance and so on.
+- "Bot fights back" in the Esc menu: turn it off and the bot stands still.
+- `Bot.prefab` is a variant of `Player.prefab`, so player changes carry over.
+- It can't plan a route up to the platforms, so it never goes there on purpose.
+
 ## Part 7: Content and polish
 
 - More drugs, meter balance, sound, animation, a real arena, settings menu.
@@ -142,6 +152,7 @@ Suggested, not yet agreed:
 - **Player 2 can keep an old copy of the scene after you edit it.** `FreshSceneForPlayer2` (editor only) reloads it before play. Without that, new network objects fail with "NetworkPrefab hash was not found".
 - **"NetworkConfig mismatch" when joining** means the two sides disagree on network prefabs. Check that `GlobalObjectIdHash` in `Player.prefab` and `DrugPickup.prefab` isn't 0. Editing a prefab from a script (`LoadPrefabContents`) can save it as 0; load the prefab asset, mark its NetworkObject dirty and save it again.
 - The sober look is the empty `NormalView` profile, set on `PC_RPAsset`. Unity's template profile there added motion blur, bloom and vignette.
+- **A bot shares the host's client id.** To tell players apart use `NetworkPlayer.All`, not `ConnectedClientsList` or `OwnerClientId`. `Health.Died` still passes a client id, so Part 4 must change that before counting kills.
 - `Stat` values are saved as numbers in the drug files, so add new stats at the end.
 - Players are on layer 8, `Player`. `WeaponController.wallLayers` is everything else.
 - Red errors in Player 2 about `File/New Scene` or "cannot be used during play mode" come from Unity's own template and tools.

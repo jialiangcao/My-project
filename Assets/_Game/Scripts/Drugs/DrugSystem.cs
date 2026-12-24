@@ -28,7 +28,7 @@ namespace Game.Drugs
 
         [SerializeField] DrugCatalog catalog;
         [SerializeField] DrugSettings settings;
-        [SerializeField] PlayerInputReader input;
+        [SerializeField] PlayerControls input;
 
         // A NetworkList is a list that copies itself to everyone when it changes.
         NetworkList<int> carried;

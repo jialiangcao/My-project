@@ -22,7 +22,7 @@ namespace Game.Combat
         const float TimingTolerance = 0.25f;
 
         [SerializeField] WeaponDefinition weapon;
-        [SerializeField] PlayerInputReader input;
+        [SerializeField] PlayerControls input;
         [SerializeField] PlayerLook look;
         [SerializeField] Transform aim;
         [Tooltip("What stops bullets: everything except players.")]

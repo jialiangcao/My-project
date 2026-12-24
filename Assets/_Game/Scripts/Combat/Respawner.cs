@@ -1,5 +1,6 @@
 using System.Collections;
 using Game.Networking;
+using Game.Player;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -75,11 +76,10 @@ namespace Game.Combat
             {
                 Transform spawn = spawns.Get(i);
                 float nearest = float.MaxValue;
-                foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
+                foreach (NetworkPlayer player in NetworkPlayer.All)
                 {
-                    if (client.ClientId == OwnerClientId || client.PlayerObject == null) continue;
-                    if (!client.PlayerObject.GetComponent<Health>().IsAlive) continue;
-                    nearest = Mathf.Min(nearest, Vector3.Distance(spawn.position, client.PlayerObject.transform.position));
+                    if (player.Health == health || !player.Health.IsAlive) continue;
+                    nearest = Mathf.Min(nearest, Vector3.Distance(spawn.position, player.transform.position));
                 }
 
                 if (nearest <= bestDistance) continue;

@@ -25,6 +25,7 @@ namespace Game.UI
         [SerializeField] TMP_InputField joinField;
         [SerializeField] Button joinButton;
         [SerializeField] Button hostLocalButton;
+        [SerializeField] Button practiceButton;
         [SerializeField] Button cancelButton;
         [SerializeField] TMP_Text statusText;
 
@@ -34,6 +35,7 @@ namespace Game.UI
         [SerializeField] GameObject gamePanel;
         [SerializeField] TMP_Text joinInfoText;
         [SerializeField] Button copyButton;
+        [SerializeField] GameObject botFightsToggle;
         [SerializeField] Button resumeButton;
         [SerializeField] Button leaveButton;
 
@@ -43,6 +45,7 @@ namespace Game.UI
             joinButton.onClick.AddListener(() => connection.Join(joinField.text));
             joinField.onSubmit.AddListener(text => connection.Join(text));
             hostLocalButton.onClick.AddListener(connection.HostLocal);
+            practiceButton.onClick.AddListener(connection.HostPractice);
             cancelButton.onClick.AddListener(connection.Leave);
             leaveButton.onClick.AddListener(connection.Leave);
             resumeButton.onClick.AddListener(() => SetGameMenuOpen(false));
@@ -64,7 +67,7 @@ namespace Game.UI
 
             bool online = connection.State == LinkState.Online;
             NetworkManager network = NetworkManager.Singleton;
-            waitingText.gameObject.SetActive(online && network.IsHost && network.ConnectedClientsIds.Count == 1);
+            waitingText.gameObject.SetActive(online && !connection.IsPractice && network.IsHost && network.ConnectedClientsIds.Count == 1);
 
             if (online && player != null && uiInput.cancel.action.WasPressedThisFrame())
                 SetGameMenuOpen(!gamePanel.activeSelf);
@@ -88,7 +91,7 @@ namespace Game.UI
             startPanel.SetActive(offline || connecting);
             gamePanel.SetActive(false);
             hostButton.interactable = joinButton.interactable = offline;
-            joinField.interactable = hostLocalButton.interactable = offline;
+            joinField.interactable = hostLocalButton.interactable = practiceButton.interactable = offline;
             cancelButton.gameObject.SetActive(connecting);
             statusText.text = connecting ? "Connecting..." : connection.Message;
             waitingText.text = $"Waiting for an opponent. Join code: <b>{connection.JoinInfo}</b>";
@@ -102,6 +105,8 @@ namespace Game.UI
             bool hasInfo = connection.JoinInfo.Length > 0;
             joinInfoText.text = hasInfo ? $"Join code: <b>{connection.JoinInfo}</b>" : "";
             copyButton.gameObject.SetActive(hasInfo);
+            joinInfoText.gameObject.SetActive(hasInfo);
+            botFightsToggle.SetActive(connection.IsPractice);
         }
     }
 }

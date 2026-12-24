@@ -1,3 +1,4 @@
+using Game.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -20,6 +21,8 @@ namespace Game.Drugs
 
         readonly NetworkVariable<bool> isAvailable = new(true);
         float availableAgainTime;
+
+        public bool IsAvailable => isAvailable.Value;
 
         void Awake()
         {
@@ -51,11 +54,10 @@ namespace Game.Drugs
 
         void GiveToNearbyPlayer()
         {
-            foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
+            foreach (NetworkPlayer player in NetworkPlayer.All)
             {
-                if (client.PlayerObject == null) continue;
-                if (Vector3.Distance(client.PlayerObject.transform.position, transform.position) > pickupRadius) continue;
-                if (!client.PlayerObject.GetComponent<DrugSystem>().TryCarry(drug)) continue; // Hands full.
+                if (Vector3.Distance(player.transform.position, transform.position) > pickupRadius) continue;
+                if (!player.GetComponent<DrugSystem>().TryCarry(drug)) continue; // Hands full.
 
                 isAvailable.Value = false;
                 availableAgainTime = Time.time + respawnTime;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Combat;
 using Unity.Netcode;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace Game.Player
     public class NetworkPlayer : NetworkBehaviour
     {
         [SerializeField] CharacterController controller;
-        [SerializeField] PlayerInputReader input;
+        [SerializeField] PlayerControls input;
         [SerializeField] PlayerLook look;
         [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerStance stance;
@@ -23,17 +24,32 @@ namespace Game.Player
         [SerializeField] GameObject gun;
         [SerializeField] Renderer[] bodyRenderers;
 
+        static readonly List<NetworkPlayer> all = new();
+
+        /// <summary>Everyone in the match, including bots.</summary>
+        public static IReadOnlyList<NetworkPlayer> All => all;
+
+        public Health Health => health;
+        public Vector3 BodyCenter => transform.position + controller.center;
+
         // A NetworkVariable copies itself to everyone when it changes. Only the owner may write it.
         readonly NetworkVariable<bool> isSliding = new(writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<float> aimPitch = new(writePerm: NetworkVariableWritePermission.Owner);
 
         public override void OnNetworkSpawn()
         {
-            name = $"Player {OwnerClientId}{(IsOwner ? " (you)" : "")}";
+            all.Add(this);
+            name = !input.IsHuman ? "Bot" : $"Player {OwnerClientId}{(IsOwner ? " (you)" : "")}";
             health.Changed += OnHealthChanged;
             ShowAlive(health.IsAlive);
 
             if (!IsOwner) return;
+
+            if (!input.IsHuman)
+            {
+                input.enabled = true; // A bot runs on the host, and needs no camera or mouse.
+                return;
+            }
 
             cameraObject.SetActive(true);
             SetControlsEnabled(true);
@@ -45,8 +61,9 @@ namespace Game.Player
 
         public override void OnNetworkDespawn()
         {
+            all.Remove(this);
             health.Changed -= OnHealthChanged;
-            if (IsOwner) SetControlsEnabled(false); // Also frees the mouse cursor.
+            if (IsOwner && input.IsHuman) SetControlsEnabled(false); // Also frees the mouse cursor.
         }
 
         void OnHealthChanged(int before, int after)

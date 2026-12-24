@@ -7,7 +7,6 @@ namespace Game.Player
     /// never tips the body over. Also locks the mouse cursor while playing.
     /// </summary>
     [DefaultExecutionOrder(-50)] // After input, before PlayerMotor, so movement uses the new facing.
-    [RequireComponent(typeof(PlayerInputReader))]
     public class PlayerLook : MonoBehaviour
     {
         [Tooltip("The object at eye height that holds the camera.")]
@@ -18,13 +17,13 @@ namespace Game.Player
         [SerializeField, Min(0f)] float stickSpeed = 180f;
         [SerializeField, Range(0f, 90f)] float maxPitch = 89f;
 
-        PlayerInputReader input;
+        PlayerControls input;
         float pitch;
 
         /// <summary>Up/down angle in degrees. Positive is down.</summary>
         public float Pitch => pitch;
 
-        void Awake() => input = GetComponent<PlayerInputReader>();
+        void Awake() => input = GetComponent<PlayerControls>();
 
         void OnEnable() => SetCursorLocked(true);
         void OnDisable() => SetCursorLocked(false);
@@ -40,6 +39,18 @@ namespace Game.Player
 
         /// <summary>Kicks the aim, as if the mouse had moved.</summary>
         public void AddRecoil(float up, float side) => Turn(side, up);
+
+        /// <summary>For bots. Turns towards a point, and returns how many degrees are left.</summary>
+        public float AimTowards(Vector3 point, float maxDegrees)
+        {
+            Vector3 angles = Quaternion.LookRotation(point - cameraPivot.position).eulerAngles;
+            float yaw = Mathf.MoveTowardsAngle(transform.eulerAngles.y, angles.y, maxDegrees);
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+            float targetPitch = Mathf.Clamp(Mathf.DeltaAngle(0f, angles.x), -maxPitch, maxPitch);
+            ShowPitch(Mathf.MoveTowards(pitch, targetPitch, maxDegrees));
+            return Vector3.Angle(cameraPivot.forward, point - cameraPivot.position);
+        }
 
         /// <summary>For opponents, whose aim arrives over the network.</summary>
         public void ShowPitch(float degrees)
