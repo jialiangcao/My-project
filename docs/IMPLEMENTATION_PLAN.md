@@ -10,8 +10,8 @@ your stats and what you see. Each part ends in something you can play and check.
 | 3. Combat | Rifle, health, death, respawn | Built, needs a feel check |
 | 4. Match loop | Rounds, score, winner | Skipped for now |
 | 5. Drug core | Pickups, stat changes, meter | Built, needs a feel check |
-| 6. Perception | Drugs that alter what you see | Next |
-| 7. Content and polish | More drugs, balance, sound, art | |
+| 6. Perception | Drugs that alter what you see | Built, needs a feel check |
+| 7. Content and polish | More drugs, balance, sound, art | Next, unless Part 4 comes first |
 | 8. Later | 2v2, more weapons, Steam | |
 
 ## Rules for every part
@@ -83,11 +83,13 @@ your stats and what you see. Each part ends in something you can play and check.
 
 ## Part 6: Perception
 
-- `PerceptionController`: reads the active drugs and meter; runs effects on your machine only.
-- One color drug using URP Volumes.
-- One lying drug: false HUD numbers or fake enemies.
-- Meter tiers add distortion as it climbs.
-- Setting to reduce flashing and distortion, for motion and photosensitivity.
+- `PerceptionController`: reads your own drugs and meter, and fades screen effects in and out. Runs on your computer only.
+- `Acid`: shoots faster, but shifts colors so crates look player-purple and players look blue.
+- `Mirage`: hits harder, but `HudLies` shows false health and ammo.
+- The meter adds distortion from 30 upwards, getting stronger smoothly as it climbs.
+- `PerceptionSettings`: distortion, lie sizes and timing. Looks are Volume Profiles in `Data/Perception`.
+- "Reduce flashing and distortion" checkbox in both menus, saved per computer. It leaves Acid's colors and Mirage's lies alone, because those are the drug's downside.
+- Adding a drug with a look or a lying display needs no code: set `View` or `Lies About Hud` on it.
 
 **Done when:** your screen lies to you while your opponent's stays normal and hits stay correct.
 
@@ -103,8 +105,8 @@ your stats and what you see. Each part ends in something you can play and check.
 
 # Handoff notes
 
-Last updated 2026-12-24. Parts 1, 2, 3 and 5 are built on the `prototype` branch (not pushed).
-Part 4 was skipped for now. Part 6 is next and not started.
+Last updated 2026-12-24. Parts 1, 2, 3, 5 and 6 are built on the `prototype` branch (not pushed).
+Part 4 was skipped for now. Either Part 4 or Part 7 comes next.
 
 ## Decisions
 
@@ -138,6 +140,8 @@ Suggested, not yet agreed:
 - **Player components are off in the prefab on purpose.** `NetworkPlayer` switches them on for the owner.
 - Each editor copy signs in with its own profile (`ConnectionManager.SignIn`); otherwise two test players count as one person.
 - **Player 2 can keep an old copy of the scene after you edit it.** `FreshSceneForPlayer2` (editor only) reloads it before play. Without that, new network objects fail with "NetworkPrefab hash was not found".
+- **"NetworkConfig mismatch" when joining** means the two sides disagree on network prefabs. Check that `GlobalObjectIdHash` in `Player.prefab` and `DrugPickup.prefab` isn't 0. Editing a prefab from a script (`LoadPrefabContents`) can save it as 0; load the prefab asset, mark its NetworkObject dirty and save it again.
+- The sober look is the empty `NormalView` profile, set on `PC_RPAsset`. Unity's template profile there added motion blur, bloom and vignette.
 - `Stat` values are saved as numbers in the drug files, so add new stats at the end.
 - Players are on layer 8, `Player`. `WeaponController.wallLayers` is everything else.
 - Red errors in Player 2 about `File/New Scene` or "cannot be used during play mode" come from Unity's own template and tools.

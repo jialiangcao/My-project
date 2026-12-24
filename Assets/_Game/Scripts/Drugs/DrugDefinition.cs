@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Game.Drugs
 {
@@ -17,5 +18,11 @@ namespace Game.Drugs
         [Range(0f, 100f)] public float meterCost = 30f;
         [Tooltip("What it changes while active. Different drugs multiply together.")]
         public StatModifier[] modifiers = { };
+
+        [Header("Perception (only the person who took it sees this)")]
+        [Tooltip("Optional screen effects while active, such as shifted colors.")]
+        public VolumeProfile view;
+        [Tooltip("Shows false health and ammo while active.")]
+        public bool liesAboutHud;
     }
 }

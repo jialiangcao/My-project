@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6dd87a7e8c984b908bc75afd908ea39, type: 3}
+  m_Name: PerceptionSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Perception.PerceptionSettings
+  fadeTime: 0.8
+  meterView: {fileID: 11400000, guid: d8fa9904662b2424693e26e79d056d0e, type: 2}
+  distortionStartsAt: 30
+  distortionFullAt: 100
+  wobbleAmount: 0.35
+  wobbleSpeed: 2
+  healthError: {x: 15, y: 45}
+  ammoError: {x: 4, y: 12}
+  lieDuration: {x: 1, y: 2.5}
+  reducedStrength: 0.2

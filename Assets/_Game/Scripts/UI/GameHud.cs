@@ -1,4 +1,5 @@
 using Game.Combat;
+using Game.Perception;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
@@ -8,10 +9,12 @@ namespace Game.UI
 {
     /// <summary>
     /// Crosshair, health, ammo, hit markers and the death message for the local player. It only
-    /// reads the game's state and never changes it. Later, drugs can make it lie.
+    /// reads the game's state and never changes it. HudLies may swap in false numbers.
     /// </summary>
     public class GameHud : MonoBehaviour
     {
+        [SerializeField] PerceptionController perception;
+        [SerializeField] HudLies lies;
         [SerializeField] GameObject content;
         [SerializeField] GameObject crosshair;
         [SerializeField] TMP_Text healthText;
@@ -46,9 +49,12 @@ namespace Game.UI
             if (health == null) return;
 
             crosshair.SetActive(health.IsAlive);
-            healthText.text = health.Current.ToString();
-            healthFill.rectTransform.anchorMax = new Vector2((float)health.Current / Health.Max, 1f);
-            ammoText.text = weapon.IsReloading ? "Reloading" : $"{weapon.Ammo} / {weapon.Weapon.magazineSize}";
+            int shownHealth = lies.HealthToShow(health.Current, Health.Max);
+            healthText.text = shownHealth.ToString();
+            healthFill.rectTransform.anchorMax = new Vector2((float)shownHealth / Health.Max, 1f);
+
+            int magazine = weapon.Weapon.magazineSize;
+            ammoText.text = weapon.IsReloading ? "Reloading" : $"{lies.AmmoToShow(weapon.Ammo, magazine)} / {magazine}";
 
             deathText.gameObject.SetActive(!health.IsAlive);
             int secondsLeft = Mathf.Max(1, Mathf.CeilToInt(respawnTime - Time.time));
@@ -77,7 +83,7 @@ namespace Game.UI
 
         void OnHealthChanged(int before, int after)
         {
-            if (after < before) SetAlpha(damageFlash, damageFlashStrength);
+            if (after < before) SetAlpha(damageFlash, damageFlashStrength * perception.FlashStrength);
             if (after <= 0) respawnTime = Time.time + respawner.RespawnDelay;
         }
 

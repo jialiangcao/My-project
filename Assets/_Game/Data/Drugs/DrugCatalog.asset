@@ -15,3 +15,5 @@ MonoBehaviour:
   drugs:
   - {fileID: 11400000, guid: 806a16991cabc4442ad2b1607bf73bb9, type: 2}
   - {fileID: 11400000, guid: 26e4d0363b81c4521973be7fc3bedf6d, type: 2}
+  - {fileID: 11400000, guid: 9142c58129bd042548d52b996c4bddff, type: 2}
+  - {fileID: 11400000, guid: 03635e1b6fdee40a0a56211c4009be95, type: 2}
