@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Drugs.DrugDefinition
   displayName: Rush
   color: {r: 1, g: 0.8, b: 0.15, a: 1}
-  duration: 8
+  duration: 15
   meterCost: 30
   modifiers:
   - stat: 0
     multiplier: 1.4
   - stat: 1
     multiplier: 1.3
+  healPerSecond: 0
+  view: {fileID: 0}
+  liesAboutHud: 0

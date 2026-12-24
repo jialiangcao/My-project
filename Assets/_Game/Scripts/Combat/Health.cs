@@ -40,6 +40,13 @@ namespace Game.Combat
             return true;
         }
 
+        /// <summary>Host only. Can't bring back the dead.</summary>
+        public void Heal(int amount)
+        {
+            if (!IsServer || !IsAlive || amount <= 0) return;
+            current.Value = Mathf.Min(Max, current.Value + amount);
+        }
+
         /// <summary>Host only.</summary>
         public void RestoreToFull()
         {

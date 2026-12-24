@@ -14,6 +14,8 @@ namespace Game.Drugs
 
         [SerializeField] DrugDefinition[] drugs = { };
 
+        public int Count => drugs.Length;
+
         public DrugDefinition Get(int id) => id >= 0 && id < drugs.Length ? drugs[id] : null;
 
         /// <summary>Returns None if the drug isn't in the list.</summary>

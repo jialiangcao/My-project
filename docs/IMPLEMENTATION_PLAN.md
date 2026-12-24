@@ -30,7 +30,7 @@ your stats and what you see. Each part ends in something you can play and check.
 - Slide: loses speed, unless timed with a landing. Jump late in a slide to leave at the speed you entered it.
 - `PlayerLook`: body turning, camera tilt, cursor lock.
 - `MovementSettings`: speed, jump height and other tuning values.
-- `Player` prefab and `Arena` scene.
+- `Player` prefab and `Arena` scene: nine small rooms with 4 m walls and offset doorways, the same when turned halfway round so both sides are fair.
 
 **Done when:** you can run, jump on the low crates, climb the ramps, and it feels good to you.
 
@@ -76,7 +76,8 @@ your stats and what you see. Each part ends in something you can play and check.
 - `DrugSettings`: how fast the meter falls, and when overdose starts.
 - `PlayerStats`: multiplies all active changes together, starting from 1 each time. `PlayerMotor` and `WeaponController` read from it.
 - `DrugSystem`: carried drugs, active drugs and the 0-100 meter, owned by the host.
-- `DrugPickup`: four in the arena, mirrored so both sides are fair.
+- `DrugPickup`: six mirrored spots, so never more than six drugs on the map. Each refills after 12 seconds with a random drug, chosen from the ones the map has fewest of.
+- Every drug lasts 15 seconds.
 - `DrugHud`: meter, carried drugs, active drugs with time left.
 
 **Done when:** two overlapping drugs both apply, and your stats return exactly to normal afterwards.
@@ -84,7 +85,7 @@ your stats and what you see. Each part ends in something you can play and check.
 ## Part 6: Perception
 
 - `PerceptionController`: reads your own drugs and meter, and fades screen effects in and out. Runs on your computer only.
-- `Acid`: shoots faster, but shifts colors so crates look player-purple and players look blue.
+- `Acid`: heals 5 health a second, but shifts colors so crates look player-purple and players look blue.
 - `Mirage`: hits harder, but `HudLies` shows false health and ammo.
 - The meter adds distortion from 30 upwards, getting stronger smoothly as it climbs.
 - `PerceptionSettings`: distortion, lie sizes and timing. Looks are Volume Profiles in `Data/Perception`.
@@ -97,11 +98,10 @@ your stats and what you see. Each part ends in something you can play and check.
 
 - "Practice against a bot" in the start menu. You host a private game that only your computer can reach.
 - `PlayerControls`: what a player wants to do. `PlayerInputReader` fills it from keys, `BotInput` from simple rules. Everything else can't tell the difference.
-- `BotInput`: fights when it sees you; otherwise heads for your rough area, a drug or a spawn point. It feels its way around walls, so there is no map to update when the arena changes.
+- `BotInput`: fights when it sees you; otherwise heads for your rough area, a drug or a spawn point. `BotNavigation` scans the arena when practice starts and plans routes, so there is nothing to update when the map changes.
 - `BotSettings` (`Data/Bots/Bot`): aim, reaction time, distance and so on.
 - "Bot fights back" in the Esc menu: turn it off and the bot stands still.
 - `Bot.prefab` is a variant of `Player.prefab`, so player changes carry over.
-- It can't plan a route up to the platforms, so it never goes there on purpose.
 
 ## Part 7: Content and polish
 
@@ -117,6 +117,7 @@ your stats and what you see. Each part ends in something you can play and check.
 
 Last updated 2026-12-24. Parts 1, 2, 3, 5 and 6 are built on the `prototype` branch (not pushed).
 Part 4 was skipped for now. Either Part 4 or Part 7 comes next.
+The practice bot is built too. The user is now playtesting and tuning feel and balance.
 
 ## Decisions
 
@@ -133,6 +134,19 @@ Suggested, not yet agreed:
 
 - The drug meter partly carries over between rounds.
 - Built this way, easy to change: carry up to two drugs and use them with 1 and 2. The same drug twice restarts its time. Dying clears drugs and meter.
+
+## Balance right now
+
+- Rifle: 10 damage (halved from 20 at the user's request), so 10 hits to kill.
+- Rush: 40% faster, 30% higher jump. Iron: half damage taken, 15% slower. Acid: heals 5 a second, shifts colors. Mirage: 30% more damage, false numbers.
+- All drugs last 15 seconds, and there are at most six on the map (both the user's choice).
+
+Raised with the user, not decided:
+
+- Acid's healing exactly cancels overdose damage. Overdosing could block healing.
+- Iron may be too strong now that bullets do half damage: 20 hits to kill.
+- Rush has no downside of its own.
+- The bot's aim (`Aim Error`) was tuned before the damage was halved.
 
 ## Not tested yet
 

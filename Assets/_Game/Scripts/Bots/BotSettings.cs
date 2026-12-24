@@ -24,7 +24,7 @@ namespace Game.Bots
 
         [Header("Moving")]
         [Tooltip("The distance it tries to keep while fighting, in metres.")]
-        [Min(1f)] public float preferredDistance = 9f;
+        [Min(1f)] public float preferredDistance = 7f;
         [Tooltip("Shortest and longest time before it changes strafe direction, in seconds.")]
         public Vector2 strafeTime = new(0.5f, 1.4f);
         [Tooltip("Chance of jumping each time it changes direction.")]

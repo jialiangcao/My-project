@@ -13,11 +13,13 @@ namespace Game.Drugs
         public string displayName = "New drug";
         public Color color = Color.white;
         [Tooltip("Seconds. Taking it again while active restarts the time.")]
-        [Min(0.1f)] public float duration = 8f;
+        [Min(0.1f)] public float duration = 15f;
         [Tooltip("How much it adds to the 0-100 meter.")]
         [Range(0f, 100f)] public float meterCost = 30f;
         [Tooltip("What it changes while active. Different drugs multiply together.")]
         public StatModifier[] modifiers = { };
+        [Tooltip("Health gained every second while active.")]
+        [Min(0f)] public float healPerSecond;
 
         [Header("Perception (only the person who took it sees this)")]
         [Tooltip("Optional screen effects while active, such as shifted colors.")]

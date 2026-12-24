@@ -14,10 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Drugs.DrugDefinition
   displayName: Acid
   color: {r: 0.55, g: 1, b: 0.3, a: 1}
-  duration: 10
+  duration: 15
   meterCost: 25
-  modifiers:
-  - stat: 2
-    multiplier: 1.35
+  modifiers: []
+  healPerSecond: 5
   view: {fileID: 11400000, guid: cc7902e6d57b24b968fe1421356f4c8e, type: 2}
   liesAboutHud: 0

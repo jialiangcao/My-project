@@ -16,12 +16,19 @@ namespace Game.Bots
         NetworkObject bot;
 
         void OnEnable() => connection.StateChanged += OnStateChanged;
-        void OnDisable() => connection.StateChanged -= OnStateChanged;
+
+        void OnDisable()
+        {
+            connection.StateChanged -= OnStateChanged;
+            BotNavigation.Clear();
+        }
 
         void OnStateChanged()
         {
+            if (connection.State == LinkState.Offline) BotNavigation.Clear();
             if (connection.State != LinkState.Online || !connection.IsPractice || bot != null) return;
 
+            BotNavigation.Build();
             Transform spawn = spawnPoints.Get(BotSlot);
             bot = Instantiate(botPrefab, spawn.position, spawn.rotation);
             bot.Spawn(destroyWithScene: true);

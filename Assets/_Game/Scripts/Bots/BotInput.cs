@@ -4,6 +4,7 @@ using Game.Drugs;
 using Game.Networking;
 using Game.Player;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Game.Bots
 {
@@ -20,8 +21,7 @@ namespace Game.Bots
         const float FireAngle = 5f;      // Shoots once its aim is this close.
         const float BodyRadius = 0.4f;
         const float LookAhead = 1.6f;    // How far ahead it checks for walls.
-        const float MaxClimb = 1f;       // Ignores goals higher than this: it can't plan a route up.
-        const float GoalTimeout = 7f;
+        const float GoalTimeout = 12f;
         const float AlertTime = 2f;
 
         // Directions to try when something is in the way, from straight on to nearly backwards.
@@ -48,10 +48,15 @@ namespace Game.Bots
 
         Vector3 goal;
         bool hasGoal;
+        NavMeshPath path;
+        Vector3[] corners = { };
+        int nextCorner;
+        float nextPathTime;
         float goalEndTime;
         float detourSide = 1f;
         Vector3 lastCheckedPosition;
         float nextStuckCheckTime;
+        int stuckChecks;
 
         public override bool IsHuman => false;
 
@@ -71,6 +76,7 @@ namespace Game.Bots
             self = GetComponent<NetworkPlayer>();
             weapon = GetComponent<WeaponController>();
             drugs = GetComponent<DrugSystem>();
+            path = new NavMeshPath();
             wallLayers = Physics.DefaultRaycastLayers & ~(1 << gameObject.layer); // All but players.
         }
 
@@ -200,11 +206,12 @@ namespace Game.Bots
             seenFor = 0f;
             ReloadPressed = weapon.Ammo < weapon.Weapon.magazineSize / 2;
 
-            bool arrived = hasGoal && Flat(goal - transform.position).magnitude < 0.8f;
+            Vector3 toGoal = goal - transform.position;
+            bool arrived = hasGoal && Flat(toGoal).magnitude < 0.8f && Mathf.Abs(toGoal.y) < 1f;
             if (!hasGoal || arrived || Time.time >= goalEndTime) PickGoal(opponent);
             if (!hasGoal) return;
 
-            Vector3 direction = MoveInDirection(Flat(goal - transform.position));
+            Vector3 direction = WalkToGoal();
             look.AimTowards(eyes.position + direction * 5f, settings.turnSpeed * Time.deltaTime);
             CheckIfStuck(opponent);
         }
@@ -228,16 +235,16 @@ namespace Game.Bots
             var spawns = FindAnyObjectByType<SpawnPoints>();
             for (int i = 0; i < spawns.Count; i++) options.Add(spawns.Get(i).position);
 
-            options.RemoveAll(option => option.y - transform.position.y > MaxClimb
-                                     || Flat(option - transform.position).magnitude < 2f);
+            options.RemoveAll(option => Vector3.Distance(option, transform.position) < 2f);
             hasGoal = false;
             if (options.Count > 0) SetGoal(options[Random.Range(0, options.Count)]);
         }
 
         void SetGoal(Vector3 position)
         {
-            goal = position;
+            goal = BotNavigation.ClosestStandingPoint(position);
             hasGoal = true;
+            nextPathTime = 0f; // Plan a new route.
             goalEndTime = Time.time + GoalTimeout;
         }
 
@@ -246,8 +253,12 @@ namespace Game.Bots
             if (Time.time < nextStuckCheckTime) return;
             nextStuckCheckTime = Time.time + 0.6f;
 
-            if (Vector3.Distance(transform.position, lastCheckedPosition) < 0.5f)
+            // Turning around also looks like standing still for a moment, so wait for a second check.
+            bool barelyMoved = Vector3.Distance(transform.position, lastCheckedPosition) < 0.5f;
+            stuckChecks = barelyMoved ? stuckChecks + 1 : 0;
+            if (stuckChecks >= 2)
             {
+                stuckChecks = 0;
                 JumpPressed = true;
                 detourSide = -detourSide;
                 PickGoal(opponent);
@@ -257,15 +268,31 @@ namespace Game.Bots
 
         // ---------------------------------------------------------------- Moving
 
-        /// <summary>
-        /// Walks that way, going around anything in front. It feels its way with short checks instead
-        /// of a prepared map, so nothing needs updating when the arena changes.
-        /// </summary>
-        Vector3 MoveInDirection(Vector3 wanted)
+        /// <summary>Follows a planned route. If there isn't one, heads straight there.</summary>
+        Vector3 WalkToGoal()
         {
-            wanted = Flat(wanted).normalized;
-            Vector3 direction = FindClearDirection(wanted);
+            if (Time.time >= nextPathTime)
+            {
+                nextPathTime = Time.time + 0.3f;
+                corners = BotNavigation.FindPath(transform.position, goal, path) ? path.corners : new Vector3[0];
+                nextCorner = 1; // Corner 0 is where we're standing.
+            }
+            if (corners.Length == 0) return MoveInDirection(goal - transform.position);
 
+            while (nextCorner < corners.Length)
+            {
+                Vector3 toCorner = Flat(corners[nextCorner] - transform.position);
+                if (toCorner.magnitude > 0.4f) return Walk(toCorner.normalized);
+                nextCorner++;
+            }
+            return Walk(Flat(goal - transform.position).normalized);
+        }
+
+        /// <summary>Moves that way, going around anything in front. Used in a fight, where plans change fast.</summary>
+        Vector3 MoveInDirection(Vector3 wanted) => Walk(FindClearDirection(Flat(wanted).normalized));
+
+        Vector3 Walk(Vector3 direction)
+        {
             // Turn a direction in the world into "forward" and "sideways" for the way we're facing.
             Move = new Vector2(Vector3.Dot(direction, transform.right), Vector3.Dot(direction, transform.forward));
             return direction;

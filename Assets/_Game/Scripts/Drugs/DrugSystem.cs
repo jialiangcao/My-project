@@ -42,6 +42,7 @@ namespace Game.Drugs
         float exactMeter;
         float decayStartTime;
         float overdoseTimer;
+        float healProgress; // Part of a health point, saved up until it makes a whole one.
 
         public DrugSettings Settings => settings;
         public int Meter => meter.Value;
@@ -95,6 +96,7 @@ namespace Game.Drugs
             if (IsServer)
             {
                 RemoveExpired();
+                HealFromDrugs();
                 UpdateMeter();
             }
         }
@@ -156,6 +158,21 @@ namespace Game.Drugs
                     active.RemoveAt(i);
         }
 
+        void HealFromDrugs()
+        {
+            float perSecond = 0f;
+            foreach (ActiveDrug entry in active)
+            {
+                DrugDefinition drug = catalog.Get(entry.drugId);
+                if (drug != null) perSecond += drug.healPerSecond;
+            }
+
+            healProgress = perSecond > 0f ? healProgress + perSecond * Time.deltaTime : 0f;
+            int wholePoints = Mathf.FloorToInt(healProgress);
+            healProgress -= wholePoints;
+            health.Heal(wholePoints);
+        }
+
         void UpdateMeter()
         {
             if (Time.time >= decayStartTime)
@@ -178,7 +195,7 @@ namespace Game.Drugs
         {
             active.Clear();
             for (int i = 0; i < carried.Count; i++) carried[i] = DrugCatalog.None;
-            exactMeter = overdoseTimer = 0f;
+            exactMeter = overdoseTimer = healProgress = 0f;
             meter.Value = 0;
         }
 

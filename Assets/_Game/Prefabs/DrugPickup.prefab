@@ -78,7 +78,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Drugs.DrugPickup
   ShowTopMostFoldoutHeaderGroup: 1
-  drug: {fileID: 11400000, guid: 806a16991cabc4442ad2b1607bf73bb9, type: 2}
+  catalog: {fileID: 11400000, guid: aff5e82e1693f44559db06b829f620ae, type: 2}
   respawnTime: 12
   pickupRadius: 1.2
   visual: {fileID: 2646862823859365562}

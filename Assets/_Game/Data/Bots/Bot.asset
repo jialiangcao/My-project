@@ -18,7 +18,7 @@ MonoBehaviour:
   turnSpeed: 220
   burstTime: {x: 0.3, y: 0.8}
   pauseTime: {x: 0.3, y: 0.8}
-  preferredDistance: 9
+  preferredDistance: 7
   strafeTime: {x: 0.5, y: 1.4}
   jumpChance: 0.2
   huntChance: 0.65

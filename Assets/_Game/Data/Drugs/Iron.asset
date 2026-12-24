@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Drugs.DrugDefinition
   displayName: Iron
   color: {r: 0.3, g: 0.85, b: 0.9, a: 1}
-  duration: 10
+  duration: 15
   meterCost: 35
   modifiers:
   - stat: 5
     multiplier: 0.5
   - stat: 0
     multiplier: 0.85
+  healPerSecond: 0
+  view: {fileID: 0}
+  liesAboutHud: 0
