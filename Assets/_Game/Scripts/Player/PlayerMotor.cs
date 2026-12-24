@@ -47,6 +47,17 @@ namespace Game.Player
             input = GetComponent<PlayerInputReader>();
         }
 
+        void OnDisable()
+        {
+            // Switched off on death. Forget everything, so you don't respawn still moving.
+            horizontalVelocity = Vector3.zero;
+            verticalVelocity = 0f;
+            airTime = 0f;
+            IsSliding = slideQueued = keepAirMomentum = false;
+            airSpeedLimit = timeSinceGrounded = timeSinceJumpPressed = float.PositiveInfinity;
+            timeSinceLanding = timeSinceSlidePressed = float.PositiveInfinity;
+        }
+
         void Update()
         {
             // Seconds since the last frame. Scaling by it keeps speed the same at any frame rate.

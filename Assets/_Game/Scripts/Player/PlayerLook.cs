@@ -21,6 +21,9 @@ namespace Game.Player
         PlayerInputReader input;
         float pitch;
 
+        /// <summary>Up/down angle in degrees. Positive is down.</summary>
+        public float Pitch => pitch;
+
         void Awake() => input = GetComponent<PlayerInputReader>();
 
         void OnEnable() => SetCursorLocked(true);
@@ -32,9 +35,23 @@ namespace Game.Player
             Vector2 turn = input.LookDelta * mouseSensitivity
                          + input.LookStick * (stickSpeed * Time.deltaTime);
 
-            transform.Rotate(0f, turn.x, 0f);
-            pitch = Mathf.Clamp(pitch - turn.y, -maxPitch, maxPitch);
+            Turn(turn.x, turn.y);
+        }
+
+        /// <summary>Kicks the aim, as if the mouse had moved.</summary>
+        public void AddRecoil(float up, float side) => Turn(side, up);
+
+        /// <summary>For opponents, whose aim arrives over the network.</summary>
+        public void ShowPitch(float degrees)
+        {
+            pitch = degrees;
             cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
+        void Turn(float right, float up)
+        {
+            transform.Rotate(0f, right, 0f);
+            ShowPitch(Mathf.Clamp(pitch - up, -maxPitch, maxPitch));
         }
 
         static void SetCursorLocked(bool locked)

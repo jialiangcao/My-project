@@ -1,3 +1,4 @@
+using Game.Combat;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,23 +18,23 @@ namespace Game.Player
         [SerializeField] PlayerLook look;
         [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerStance stance;
+        [SerializeField] Health health;
         [SerializeField] GameObject cameraObject;
+        [SerializeField] GameObject gun;
         [SerializeField] Renderer[] bodyRenderers;
 
         // A NetworkVariable copies itself to everyone when it changes. Only the owner may write it.
         readonly NetworkVariable<bool> isSliding = new(writePerm: NetworkVariableWritePermission.Owner);
+        readonly NetworkVariable<float> aimPitch = new(writePerm: NetworkVariableWritePermission.Owner);
 
         public override void OnNetworkSpawn()
         {
             name = $"Player {OwnerClientId}{(IsOwner ? " (you)" : "")}";
-
-            // A CharacterController remembers where it was switched on, and would drag the player
-            // back there. So it stays off in the prefab until we're at the spawn point.
-            controller.enabled = true;
+            health.Changed += OnHealthChanged;
+            ShowAlive(health.IsAlive);
 
             if (!IsOwner) return;
 
-            motor.enabled = true;
             cameraObject.SetActive(true);
             SetControlsEnabled(true);
 
@@ -44,7 +45,27 @@ namespace Game.Player
 
         public override void OnNetworkDespawn()
         {
+            health.Changed -= OnHealthChanged;
             if (IsOwner) SetControlsEnabled(false); // Also frees the mouse cursor.
+        }
+
+        void OnHealthChanged(int before, int after)
+        {
+            if (before > 0 != after > 0) ShowAlive(after > 0);
+        }
+
+        /// <summary>
+        /// Dead players disappear and can't move or be hit, but can still look around.
+        /// </summary>
+        void ShowAlive(bool alive)
+        {
+            // A CharacterController remembers where it was switched on, and would drag the player
+            // back there. So it stays off in the prefab, and while dead, until we're at a spawn point.
+            controller.enabled = alive;
+            motor.enabled = alive && IsOwner;
+            gun.SetActive(alive);
+            foreach (Renderer part in bodyRenderers)
+                part.enabled = alive;
         }
 
         /// <summary>
@@ -60,7 +81,16 @@ namespace Game.Player
         void Update()
         {
             if (!IsSpawned) return;
-            if (IsOwner) isSliding.Value = motor.IsSliding; // Only sent when it changes.
+            if (IsOwner)
+            {
+                // These are only sent when they change.
+                isSliding.Value = motor.IsSliding;
+                aimPitch.Value = Mathf.Round(look.Pitch);
+            }
+            else
+            {
+                look.ShowPitch(Mathf.LerpAngle(look.Pitch, aimPitch.Value, 20f * Time.deltaTime));
+            }
             stance.IsLow = isSliding.Value;
         }
     }

@@ -7,8 +7,8 @@ your stats and what you see. Each part ends in something you can play and check.
 |---|---|---|
 | 1. Movement | Walk, jump, slide and look around a gray-box arena | Done |
 | 2. Networking | Two players see each other move | Built, needs a test with a friend |
-| 3. Combat | Rifle, health, death, respawn | |
-| 4. Match loop | Rounds, score, winner | |
+| 3. Combat | Rifle, health, death, respawn | Built, needs a feel check |
+| 4. Match loop | Rounds, score, winner | Next |
 | 5. Drug core | Pickups, stat changes, meter | |
 | 6. Perception | Drugs that alter what you see | |
 | 7. Content and polish | More drugs, balance, sound, art | |
@@ -49,20 +49,24 @@ your stats and what you see. Each part ends in something you can play and check.
 
 ## Part 3: Combat
 
-- `WeaponDefinition` data: damage, fire rate, magazine, spread, recoil.
-- `WeaponController`: instant local muzzle flash; the host validates the shot.
-- `Health`: changed only by the host. Death and respawn.
-- Basic HUD: crosshair, health, ammo.
+- `WeaponDefinition` data: damage, fire rate, magazine, spread, recoil. First one: `Rifle`.
+- `WeaponController`: the shooter's screen decides what was hit; the host checks it is believable and applies damage.
+- `Health`: changed only by the host.
+- `Respawner`: brings a dead player back at the spawn furthest from their opponent. `MatchManager` will control this in Part 4.
+- `ShotEffects`: muzzle flash, tracer, spark.
+- `GameHud`: crosshair, health, ammo, hit marker, death message.
 
 **Done when:** either player can kill the other, and both screens agree on health.
 
 ## Part 4: Match loop
 
-- `MatchManager`: warmup, round, round end, match end.
-- `teamId` for each player, score per team, spawn selection, round reset.
+- `MatchManager` (host decides): warmup, round, round end, match end.
+- One life per round, first to 5 round wins.
+- `teamId` for each player, score per team, spawn selection, round reset (health, ammo, position).
+- `Respawner` currently brings players back after 3 seconds. `MatchManager` takes over when that happens.
+- HUD: score, round countdown, round and match winner, rematch.
 - Handle a player leaving mid-match.
 
-**Decide first:** one life per round (suggested), or respawns to a kill count.
 **Done when:** a full match plays from start to winner to rematch.
 
 ## Part 5: Drug core
@@ -95,3 +99,56 @@ your stats and what you see. Each part ends in something you can play and check.
 ## Part 8: Later
 
 - 2v2 with team spawns and friendly-fire rules, more weapons, Steam invites.
+
+# Handoff notes
+
+Last updated 2026-12-24. Parts 1 to 3 are built and committed on the `prototype` branch (not pushed).
+Part 4 is next and not started.
+
+## Decisions
+
+Agreed:
+
+- Unity 6.7, URP, Netcode for GameObjects 3.3.1. One player hosts.
+- Online play uses Unity Relay with join codes. Steam may come later. Local play by IP stays for testing.
+- Each player controls their own movement (not cheat-proof, fine among friends).
+- The shooter's screen decides hits; the host checks they are believable.
+- Rounds: one life each, first to 5.
+- Slide: friction slows it. Pressed within 0.15 s of landing, it keeps full speed for 0.6 s. Jumping 0.4 s or more into a slide leaves at the entry speed; earlier keeps only the current speed.
+
+Suggested, not yet agreed:
+
+- The drug meter partly carries over between rounds.
+- Drugs are carried (one or two) and used on demand, instead of used on pickup.
+
+## Not tested yet
+
+- Two separate computers, or a built app (everything so far ran in the editor on one Mac).
+- Gamepad.
+- Sliding along a wall at an angle.
+- How movement and combat feel to a person. There is no sound.
+- Unity Relay is free only up to a limit; check it in the Unity dashboard before sharing widely.
+
+## Things that will bite you
+
+- **Fonts must be Static.** A dynamic TextMesh Pro font re-imports itself when a new character appears, which crashes the Player 2 editor. Only standard keyboard characters are stored now.
+- **`CharacterController` stays off until the player is placed.** Switched on earlier, it drags the player back to where it was enabled.
+- **Slide is Left Shift or C, not Ctrl.** macOS uses Ctrl+Space to switch input source, which swallowed the jump.
+- **Player components are off in the prefab on purpose.** `NetworkPlayer` switches them on for the owner.
+- Each editor copy signs in with its own profile (`ConnectionManager.SignIn`); otherwise two test players count as one person.
+- Players are on layer 8, `Player`. `WeaponController.wallLayers` is everything else.
+- Red errors in Player 2 about `File/New Scene` or "cannot be used during play mode" come from Unity's own template and tools.
+
+## Testing with two players
+
+Pressing Play runs the `TwoPlayers` scenario (`Assets/_Game/Settings`), which opens a second player window.
+
+From the command line, the `unity` CLI drives the open editor:
+
+- `unity command script recompile`, then poll `script recompile_status`.
+- `unity command editor.playmode start_scenario` / `stop_scenario`. Save the scene first, or a dialog blocks it.
+- Player 2 is its own editor: `--project-path "Library/VP/<id>"`, with the id from `editor.playmode list_instances`.
+- `unity command script eval --file <file.cs>` runs C# inside either player.
+- `unity command netcode.gameobjects audit` finds network setup mistakes.
+- Unfocused windows ignore simulated keys and clicks. For combat tests, disable `PlayerInputReader` and set its properties directly.
+- Check nobody is playing before stopping play mode.
