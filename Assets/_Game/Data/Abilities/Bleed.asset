@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09ae434eb9e5b45cfb7deb91ae8e0118, type: 3}
+  m_Name: Bleed
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Abilities.AbilityDefinition
+  type: 2
+  displayName: Bleed
+  icon: {fileID: 21300000, guid: ba6b40b560ea64451a50416f65509f71, type: 3}
+  description: 'Next shot: 3 damage a second for 8 s.'
+  color: {r: 1, g: 0.3, b: 0.3, a: 1}
+  cooldown: 16
+  amount: 3
+  duration: 8
+  radius: 0
+  warning: {fileID: 11400000, guid: bd5264a6b88e64fd2943a455a0b5eeaa, type: 2}
+  held: {fileID: 11400000, guid: 92f8549ce2cb54c42aaa33716481c65f, type: 2}

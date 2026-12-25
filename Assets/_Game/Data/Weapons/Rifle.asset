@@ -12,12 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b71c1d6da4b954caaa9c660655a93750, type: 3}
   m_Name: Rifle
   m_EditorClassIdentifier: Assembly-CSharp::Game.Combat.WeaponDefinition
-  damage: 10
+  damage: 4
+  headshotDamage: 8
   range: 100
-  shotsPerSecond: 8
-  automatic: 1
-  spread: 0.5
-  magazineSize: 30
-  reloadTime: 1.6
-  recoilUp: 0.5
-  recoilSide: 0.2
+  shotsPerSecond: 4
+  spread: 0
+  recoilUp: 0.8
+  recoilSide: 0.5

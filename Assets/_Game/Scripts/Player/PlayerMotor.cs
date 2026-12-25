@@ -1,81 +1,179 @@
-using Game.Drugs;
+using Game.Combat;
 using UnityEngine;
 
 namespace Game.Player
 {
     /// <summary>
-    /// Moves the body: walking, jumping, sliding and falling. Uses Unity's CharacterController, which
-    /// handles walls, slopes and steps but leaves speed and gravity to us.
+    /// Moves the body the way Counter-Strike does. Each step on the ground, friction takes away part
+    /// of your speed, then the keys push you towards the speed you want. So stopping takes a moment,
+    /// and tapping the opposite key stops you faster (counter-strafing).
+    /// Uses Unity's CharacterController, which handles walls, slopes and steps.
     /// </summary>
-    [RequireComponent(typeof(CharacterController), typeof(PlayerStats))]
+    [RequireComponent(typeof(CharacterController), typeof(StatusEffects), typeof(PlayerStance))]
     public class PlayerMotor : MonoBehaviour
     {
+        // CS2 works out speed 64 times a second. Doing the same, instead of once per frame, gives
+        // everyone the same movement at any frame rate. Position still updates every frame.
+        const float Step = 1f / 64f;
+        const float MaxFrameTime = 0.1f;
+
         // Minimum downward push that keeps the controller touching the ground.
         const float GroundStickSpeed = 2f;
+
+        // While pulled by a chain.
+        const float LedgeClearance = 1.3f; // Climbs this far above their feet, to get over crates and tombs.
+        const float ClimbFraction = 0.4f;  // Of the pull speed.
 
         [SerializeField] MovementSettings settings;
 
         CharacterController controller;
         PlayerControls input;
-        PlayerStats stats;
+        StatusEffects effects;
+        PlayerStance stance;
 
+        // Metres per second.
         Vector3 horizontalVelocity;
         float verticalVelocity;
-        float timeSinceGrounded = float.PositiveInfinity;
-        float timeSinceJumpPressed = float.PositiveInfinity;
-
-        float airTime;
-        float timeSinceLanding = float.PositiveInfinity;
-        float timeSinceSlidePressed = float.PositiveInfinity;
-        bool slideQueued;          // Slide was pressed, and is waiting for a chance to start.
-        float momentumTimeLeft;    // While above zero, the slide loses no speed.
-        float slideTime;           // How long the current slide has lasted.
-        float slideEntrySpeed;     // How fast we were going when it started.
-        float airSpeedLimit = float.PositiveInfinity; // Set by a slide jump, cleared on landing.
-        bool keepAirMomentum;      // After a slide jump, letting go of the keys doesn't slow you.
+        float unusedTime;
+        bool wasOnGround;
+        bool wasPulled;
+        bool hitWall; // In the last move.
+        bool isClimbing;
 
         public bool IsGrounded => controller.isGrounded;
-        public bool IsSliding { get; private set; }
-
-        /// <summary>True during the part of a well-timed slide that loses no speed.</summary>
-        public bool IsKeepingMomentum => IsSliding && momentumTimeLeft > 0f;
 
         /// <summary>Speed along the ground, in metres per second.</summary>
         public float HorizontalSpeed => horizontalVelocity.magnitude;
+
+        float RunSpeed => settings.runSpeed * MovementSettings.MetresPerUnit;
 
         void Awake()
         {
             controller = GetComponent<CharacterController>();
             input = GetComponent<PlayerControls>();
-            stats = GetComponent<PlayerStats>();
+            effects = GetComponent<StatusEffects>();
+            stance = GetComponent<PlayerStance>();
         }
 
         void OnDisable()
         {
-            // Switched off on death. Forget everything, so you don't respawn still moving.
+            // Switched off on death and between rounds. Forget everything, so you don't start moving.
             horizontalVelocity = Vector3.zero;
-            verticalVelocity = 0f;
-            airTime = 0f;
-            IsSliding = slideQueued = keepAirMomentum = false;
-            airSpeedLimit = timeSinceGrounded = timeSinceJumpPressed = float.PositiveInfinity;
-            timeSinceLanding = timeSinceSlidePressed = float.PositiveInfinity;
+            verticalVelocity = unusedTime = 0f;
+            wasOnGround = wasPulled = false;
         }
 
         void Update()
         {
-            // Seconds since the last frame. Scaling by it keeps speed the same at any frame rate.
             float dt = Time.deltaTime;
-            bool wasGrounded = IsGrounded;
+            if (dt <= 0f) return;
 
-            UpdateGroundState(dt);
-            UpdateSlideState(dt);
-            if (IsSliding) ApplySlideFriction(dt);
-            else ApplyRunning(dt);
-            TryJump(dt);
+            bool onGround = IsGrounded && verticalVelocity <= 0f;
+            if (onGround) verticalVelocity = -GroundStickSpeed;
+            else if (wasOnGround && verticalVelocity < 0f) verticalVelocity = 0f; // Walked off a ledge.
 
+            // Jump before friction, so a jump on the exact frame you land keeps your speed.
+            if (onGround && input.JumpPressed && effects.CanMove)
+            {
+                Jump();
+                onGround = false;
+            }
+            wasOnGround = onGround;
+
+            Transform pull = effects.GetPull(out float pullSpeed);
+            if (pull == null) StopClimbing();
+            if (!effects.CanMove) horizontalVelocity = Vector3.zero;
+            else if (pull != null) PullTowards(pull.position, pullSpeed);
+            else
+            {
+                if (wasPulled) horizontalVelocity = Vector3.ClampMagnitude(horizontalVelocity, RunSpeed);
+                unusedTime += Mathf.Min(dt, MaxFrameTime);
+                for (; unusedTime >= Step; unusedTime -= Step) UpdateSpeed(onGround);
+            }
+            wasPulled = pull != null;
+
+            Move(dt, onGround);
+        }
+
+        // ---------------------------------------------------------------- Speed
+
+        void UpdateSpeed(bool onGround)
+        {
+            // Turn "forward" on the keyboard into the direction the body is facing.
+            Vector3 wish = transform.right * input.Move.x + transform.forward * input.Move.y;
+            Vector3 direction = wish.normalized;
+            float wishSpeed = wish.magnitude * RunSpeed * SpeedFraction();
+
+            if (onGround)
+            {
+                ApplyFriction();
+                Accelerate(direction, wishSpeed, settings.accelerate * RunSpeed);
+            }
+            else
+            {
+                float limit = settings.airMaxWishSpeed * MovementSettings.MetresPerUnit;
+                Accelerate(direction, Mathf.Min(wishSpeed, limit), settings.airAccelerate * wishSpeed);
+            }
+        }
+
+        /// <summary>A chain replaces your own movement until you arrive.</summary>
+        void PullTowards(Vector3 target, float speed)
+        {
+            Vector3 direction = target - transform.position;
+            direction.y = 0f;
+            horizontalVelocity = direction.normalized * speed;
+
+            // Blocked by the ledge they are on, or something low in between: go up it.
+            bool isBelow = transform.position.y < target.y + LedgeClearance;
+            if (hitWall && isBelow)
+            {
+                verticalVelocity = speed * ClimbFraction;
+                isClimbing = true;
+            }
+            else StopClimbing();
+        }
+
+        /// <summary>Without this, the climb would throw you into the air.</summary>
+        void StopClimbing()
+        {
+            if (isClimbing) verticalVelocity = Mathf.Min(verticalVelocity, 0f);
+            isClimbing = false;
+        }
+
+        float SpeedFraction() =>
+            stance.IsCrouched ? settings.crouchFraction : input.WalkHeld ? settings.walkFraction : 1f;
+
+        /// <summary>speed -= max(speed, stopSpeed) * friction * time</summary>
+        void ApplyFriction()
+        {
+            float stopSpeed = settings.stopSpeed * MovementSettings.MetresPerUnit;
+            float drop = Mathf.Max(HorizontalSpeed, stopSpeed) * settings.friction * Step;
+            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, Vector3.zero, drop);
+        }
+
+        /// <summary>
+        /// Adds speed in one direction, but never past wishSpeed in that direction. Speed you already
+        /// have in other directions isn't counted, which is why turning in the air can gain speed.
+        /// </summary>
+        void Accelerate(Vector3 direction, float wishSpeed, float acceleration)
+        {
+            float missing = wishSpeed - Vector3.Dot(horizontalVelocity, direction);
+            if (missing > 0f) horizontalVelocity += direction * Mathf.Min(acceleration * Step, missing);
+        }
+
+        void Jump()
+        {
+            horizontalVelocity = Vector3.ClampMagnitude(horizontalVelocity, RunSpeed * settings.bunnyHopLimit);
+            verticalVelocity = settings.jumpImpulse * MovementSettings.MetresPerUnit;
+        }
+
+        // ---------------------------------------------------------------- Position
+
+        void Move(float dt, bool onGround)
+        {
             // Average the speed before and after gravity, so jump height ignores frame rate.
             float startVertical = verticalVelocity;
-            verticalVelocity -= settings.gravity * dt;
+            verticalVelocity -= settings.gravity * MovementSettings.MetresPerUnit * dt;
             float averageVertical = (startVertical + verticalVelocity) * 0.5f;
 
             CollisionFlags hits = controller.Move((horizontalVelocity + Vector3.up * averageVertical) * dt);
@@ -83,77 +181,13 @@ namespace Game.Player
             if ((hits & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
                 verticalVelocity = 0f; // Bumped a ceiling: start falling now.
 
-            if (wasGrounded && !IsGrounded && verticalVelocity <= 0f)
-                SnapToGround(HorizontalSpeed * dt);
+            hitWall = (hits & CollisionFlags.Sides) != 0;
+            if (hitWall) LoseSpeedIntoWall();
 
-            if (IsSliding && (hits & CollisionFlags.Sides) != 0)
-                LoseSpeedIntoWall();
+            if (onGround && !IsGrounded && verticalVelocity <= 0f) SnapToGround(HorizontalSpeed * dt);
         }
 
-        /// <summary>Tracks how long we've been on the ground or in the air.</summary>
-        void UpdateGroundState(float dt)
-        {
-            if (IsGrounded && verticalVelocity <= 0f)
-            {
-                bool justLanded = airTime >= settings.slideMinAirTime;
-                timeSinceLanding = justLanded ? 0f : timeSinceLanding + dt;
-                airTime = 0f;
-                airSpeedLimit = float.PositiveInfinity;
-                keepAirMomentum = false;
-                timeSinceGrounded = 0f;
-                verticalVelocity = -GroundStickSpeed;
-            }
-            else
-            {
-                // Walking off a ledge: drop the ground push so the fall starts from zero.
-                if (timeSinceGrounded == 0f && verticalVelocity < 0f)
-                    verticalVelocity = 0f;
-                timeSinceGrounded += dt;
-                timeSinceLanding = float.PositiveInfinity;
-                airTime += dt;
-            }
-        }
-
-        /// <summary>Decides whether a slide starts, continues or ends.</summary>
-        void UpdateSlideState(float dt)
-        {
-            timeSinceSlidePressed = input.SlidePressed ? 0f : timeSinceSlidePressed + dt;
-            if (input.SlidePressed) slideQueued = true;
-            if (!input.SlideHeld) slideQueued = false;
-
-            if (IsSliding)
-            {
-                momentumTimeLeft -= dt;
-                slideTime += dt;
-                if (!input.SlideHeld || !IsGrounded || HorizontalSpeed <= settings.slideEndSpeed)
-                    IsSliding = false;
-                return;
-            }
-
-            // Pressed in the air: stay queued until we land.
-            if (!slideQueued || !IsGrounded) return;
-
-            slideQueued = false; // Each slide needs a new press.
-            if (HorizontalSpeed < settings.slideMinStartSpeed) return;
-
-            IsSliding = true;
-            slideTime = 0f;
-            slideEntrySpeed = HorizontalSpeed;
-
-            // Well timed means the press and the landing happened close together, in either order.
-            bool wellTimed = timeSinceSlidePressed <= settings.slideTimingWindow
-                          && timeSinceLanding <= settings.slideTimingWindow;
-            momentumTimeLeft = wellTimed ? settings.slideMomentumTime : 0f;
-        }
-
-        /// <summary>A slide can't be steered. It only slows down, unless it was well timed.</summary>
-        void ApplySlideFriction(float dt)
-        {
-            if (IsKeepingMomentum) return;
-            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, Vector3.zero, settings.slideFriction * dt);
-        }
-
-        /// <summary>Sliding into a wall stops you, or turns you along it, instead of pushing on.</summary>
+        /// <summary>Running into a wall stops you, or turns you along it.</summary>
         void LoseSpeedIntoWall()
         {
             Vector3 actual = controller.velocity;
@@ -174,51 +208,6 @@ namespace Game.Player
             if (Physics.SphereCast(feetSphere, radius, Vector3.down, out _, distance,
                                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 controller.Move(Vector3.down * distance);
-        }
-
-        void ApplyRunning(float dt)
-        {
-            // Turn "forward" on the keyboard into the direction the body is facing.
-            Vector3 direction = transform.right * input.Move.x + transform.forward * input.Move.y;
-            bool isStopping = input.Move == Vector2.zero;
-            if (isStopping && !IsGrounded && keepAirMomentum) return;
-
-            float topSpeed = settings.moveSpeed * stats.Get(Stat.MoveSpeed);
-            Vector3 target = direction * Mathf.Min(topSpeed, airSpeedLimit);
-            float acceleration = !IsGrounded ? settings.airAcceleration
-                               : isStopping ? settings.groundDeceleration
-                               : settings.groundAcceleration;
-            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, target, acceleration * dt);
-        }
-
-        void TryJump(float dt)
-        {
-            timeSinceJumpPressed = input.JumpPressed ? 0f : timeSinceJumpPressed + dt;
-
-            bool canJump = timeSinceGrounded <= settings.coyoteTime;
-            bool wantsJump = timeSinceJumpPressed <= settings.jumpBufferTime;
-            if (!canJump || !wantsJump) return;
-
-            if (IsSliding) JumpOutOfSlide();
-
-            // Physics: the launch speed that peaks at exactly this height.
-            float height = settings.jumpHeight * stats.Get(Stat.JumpHeight);
-            verticalVelocity = Mathf.Sqrt(2f * settings.gravity * height);
-            timeSinceGrounded = timeSinceJumpPressed = float.PositiveInfinity; // One jump per press.
-        }
-
-        /// <summary>
-        /// Late in the slide you get back the speed you entered with. Too early, and you leave with
-        /// only what friction has left you, and can't regain it until you land.
-        /// </summary>
-        void JumpOutOfSlide()
-        {
-            if (slideTime >= settings.slideJumpMinTime)
-                horizontalVelocity = horizontalVelocity.normalized * slideEntrySpeed;
-
-            airSpeedLimit = HorizontalSpeed;
-            keepAirMomentum = true;
-            IsSliding = false;
         }
     }
 }

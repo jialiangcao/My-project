@@ -35,8 +35,13 @@ namespace Game.Bots
         [Tooltip("How far off its guess of your position can be, in metres.")]
         [Min(0f)] public float huntError = 5f;
 
-        [Header("Drugs")]
-        [Tooltip("Uses drugs it has picked up, unless that would cause an overdose.")]
-        public bool usesDrugs = true;
+        [Header("Abilities")]
+        public bool usesAbilities = true;
+        [Tooltip("Shortest and longest wait between using two abilities, in seconds.")]
+        public Vector2 abilityPause = new(1.5f, 4f);
+        [Tooltip("Heals at this much health or less.")]
+        [Range(0, 100)] public int healBelow = 70;
+        [Tooltip("Freezes itself to heal at this much health or less.")]
+        [Range(0, 100)] public int iceBoxBelow = 40;
     }
 }

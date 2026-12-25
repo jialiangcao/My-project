@@ -1,3 +1,5 @@
+using System;
+using Game.Abilities;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,7 +16,8 @@ namespace Game.Player
 
         InputActionAsset ownActions;
         InputActionMap playerMap;
-        InputAction move, look, jump, slide, fire, reload, useDrug1, useDrug2;
+        InputAction move, look, jump, crouch, walk, fire;
+        InputAction[] abilities; // One per hotbar slot.
 
         public override bool IsHuman => true;
 
@@ -26,11 +29,12 @@ namespace Game.Player
             move = playerMap.FindAction("Move", throwIfNotFound: true);
             look = playerMap.FindAction("Look", throwIfNotFound: true);
             jump = playerMap.FindAction("Jump", throwIfNotFound: true);
-            slide = playerMap.FindAction("Crouch", throwIfNotFound: true);
+            crouch = playerMap.FindAction("Crouch", throwIfNotFound: true);
+            walk = playerMap.FindAction("Walk", throwIfNotFound: true);
             fire = playerMap.FindAction("Attack", throwIfNotFound: true);
-            reload = playerMap.FindAction("Reload", throwIfNotFound: true);
-            useDrug1 = playerMap.FindAction("UseDrug1", throwIfNotFound: true);
-            useDrug2 = playerMap.FindAction("UseDrug2", throwIfNotFound: true);
+            abilities = new InputAction[Loadout.SlotCount];
+            for (int i = 0; i < abilities.Length; i++)
+                abilities[i] = playerMap.FindAction($"Ability{i + 1}", throwIfNotFound: true);
         }
 
         void OnEnable() => playerMap.Enable();
@@ -47,13 +51,10 @@ namespace Game.Player
         {
             Move = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
             JumpPressed = jump.WasPressedThisFrame();
-            SlidePressed = slide.WasPressedThisFrame();
-            SlideHeld = slide.IsPressed();
-            FireHeld = fire.IsPressed();
+            CrouchHeld = crouch.IsPressed();
+            WalkHeld = walk.IsPressed();
             FirePressed = fire.WasPressedThisFrame();
-            ReloadPressed = reload.WasPressedThisFrame();
-            UseDrug1Pressed = useDrug1.WasPressedThisFrame();
-            UseDrug2Pressed = useDrug2.WasPressedThisFrame();
+            AbilityPressed = Array.FindIndex(abilities, ability => ability.WasPressedThisFrame());
 
             // A mouse reports distance moved; a stick reports a position being held.
             // PlayerLook has to treat them differently, so keep them apart.

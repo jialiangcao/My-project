@@ -11,7 +11,7 @@ namespace Game.Player
     {
         [Tooltip("The object at eye height that holds the camera.")]
         [SerializeField] Transform cameraPivot;
-        [Tooltip("Degrees turned per pixel of mouse movement.")]
+        [Tooltip("Degrees turned per pixel of mouse movement, before the player's own sensitivity setting.")]
         [SerializeField, Min(0f)] float mouseSensitivity = 0.1f;
         [Tooltip("Degrees turned per second with the stick fully held.")]
         [SerializeField, Min(0f)] float stickSpeed = 180f;
@@ -31,7 +31,7 @@ namespace Game.Player
         void Update()
         {
             // Mouse movement is already "per frame"; only the stick needs deltaTime.
-            Vector2 turn = input.LookDelta * mouseSensitivity
+            Vector2 turn = input.LookDelta * (mouseSensitivity * LookSettings.Sensitivity)
                          + input.LookStick * (stickSpeed * Time.deltaTime);
 
             Turn(turn.x, turn.y);

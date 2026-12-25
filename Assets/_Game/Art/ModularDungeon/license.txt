@@ -1,0 +1,23 @@
+GAMES046 - 3D ASSET PACK LICENSE
+
+Copyright (c) Games046. All rights reserved.
+
+GRANT OF LICENSE:
+This license grants the buyer or downloader a non-exclusive, worldwide, royalty-free license to use, modify, and incorporate these 3D models and textures into personal, educational, and commercial projects.
+
+PERMITTED USES:
+- Use in finished commercial or free video games, applications, and interactive media.
+- Distribution within compiled or packaged game builds (e.g., .pck, .exe, .apk, WebGL).
+- Use in rendered animations, promotional videos, and still images.
+- Full freedom to modify meshes, materials, and textures for project integration.
+
+RESTRICTIONS:
+- You may not resell, redistribute, sub-license, or share the raw files (.blend, .gltf, .fbx, textures, atlases), modified or unmodified.
+- You may not include these assets in any competing asset store listing, template, starter kit, or mod tool.
+- You may not use these assets or textures in generative AI or machine learning training datasets.
+
+ATTRIBUTION:
+Attribution is appreciated but not mandatory.
+
+DISCLAIMER:
+The assets are provided "as is", without warranty of any kind. The author shall not be liable for any claim or damages arising from their use.

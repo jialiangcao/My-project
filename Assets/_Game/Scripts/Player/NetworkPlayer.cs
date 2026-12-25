@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Game.Combat;
+using Game.Visuals;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -21,27 +23,60 @@ namespace Game.Player
         [SerializeField] PlayerStance stance;
         [SerializeField] Health health;
         [SerializeField] GameObject cameraObject;
-        [SerializeField] GameObject gun;
+        [SerializeField] GunView gun;
+        [SerializeField] HumanoidBody body;
         [SerializeField] Renderer[] bodyRenderers;
+        [SerializeField] Collider[] hitboxes;
 
         static readonly List<NetworkPlayer> all = new();
 
         /// <summary>Everyone in the match, including bots.</summary>
         public static IReadOnlyList<NetworkPlayer> All => all;
 
+        /// <summary>Run on every computer when a player enters or leaves the match.</summary>
+        public static event Action<NetworkPlayer> Joined, Left;
+
+        /// <summary>Runs on the host only.</summary>
+        public event Action<NetworkPlayer> Died;
+
+        /// <summary>Rounds won against the current opponent.</summary>
+        public int Score => score.Value;
+
         public Health Health => health;
-        public Vector3 BodyCenter => transform.position + controller.center;
+        /// <summary>True for the player you control on this computer. False for bots.</summary>
+        public bool IsYou => IsOwner && input.IsHuman;
+
+        /// <summary>Your camera. Switched off on everyone else.</summary>
+        public Camera View { get; private set; }
+
+        public Vector3 HeadTop => transform.position + Vector3.up * controller.height;
+        public Vector3 Chest => transform.position + Vector3.up * (controller.height * 0.7f);
 
         // A NetworkVariable copies itself to everyone when it changes. Only the owner may write it.
-        readonly NetworkVariable<bool> isSliding = new(writePerm: NetworkVariableWritePermission.Owner);
+        readonly NetworkVariable<bool> isCrouching = new(writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<float> aimPitch = new(writePerm: NetworkVariableWritePermission.Owner);
+
+        // This one only the host may write, which is the default.
+        readonly NetworkVariable<int> score = new();
+
+        /// <summary>Host only.</summary>
+        public void AddPoint() => score.Value++;
+
+        /// <summary>Host only.</summary>
+        public void ClearScore() => score.Value = 0;
+
+        void OnDied(ulong killerId) => Died?.Invoke(this);
+
+        void Awake() => View = cameraObject.GetComponent<Camera>();
 
         public override void OnNetworkSpawn()
         {
             all.Add(this);
             name = !input.IsHuman ? "Bot" : $"Player {OwnerClientId}{(IsOwner ? " (you)" : "")}";
             health.Changed += OnHealthChanged;
+            health.Died += OnDied;
             ShowAlive(health.IsAlive);
+            Joined?.Invoke(this);
 
             if (!IsOwner) return;
 
@@ -63,6 +98,8 @@ namespace Game.Player
         {
             all.Remove(this);
             health.Changed -= OnHealthChanged;
+            health.Died -= OnDied;
+            Left?.Invoke(this);
             if (IsOwner && input.IsHuman) SetControlsEnabled(false); // Also frees the mouse cursor.
         }
 
@@ -72,7 +109,7 @@ namespace Game.Player
         }
 
         /// <summary>
-        /// Dead players disappear and can't move or be hit, but can still look around.
+        /// Dead players fall over and can't move or be hit, but can still look around.
         /// </summary>
         void ShowAlive(bool alive)
         {
@@ -80,9 +117,11 @@ namespace Game.Player
             // back there. So it stays off in the prefab, and while dead, until we're at a spawn point.
             controller.enabled = alive;
             motor.enabled = alive && IsOwner;
-            gun.SetActive(alive);
-            foreach (Renderer part in bodyRenderers)
-                part.enabled = alive;
+            if (!alive && gun.gameObject.activeSelf) gun.Drop();
+            gun.gameObject.SetActive(alive);
+            body.SetAlive(alive);
+            foreach (Collider hitbox in hitboxes)
+                hitbox.enabled = alive;
         }
 
         /// <summary>
@@ -101,14 +140,14 @@ namespace Game.Player
             if (IsOwner)
             {
                 // These are only sent when they change.
-                isSliding.Value = motor.IsSliding;
+                isCrouching.Value = input.CrouchHeld;
                 aimPitch.Value = Mathf.Round(look.Pitch);
             }
             else
             {
                 look.ShowPitch(Mathf.LerpAngle(look.Pitch, aimPitch.Value, 20f * Time.deltaTime));
             }
-            stance.IsLow = isSliding.Value;
+            stance.WantsCrouch = isCrouching.Value;
         }
     }
 }

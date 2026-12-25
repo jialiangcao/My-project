@@ -3,33 +3,29 @@ using UnityEngine;
 namespace Game.Combat
 {
     /// <summary>
-    /// One weapon's numbers. To add a weapon: right-click in Data/Weapons, Create > Game > Weapon.
+    /// One weapon's numbers. Every gun fires one shot per click and never runs out of ammo.
+    /// To add a weapon: right-click in Data/Weapons, Create > Game > Weapon.
     /// </summary>
     [CreateAssetMenu(menuName = "Game/Weapon")]
     public class WeaponDefinition : ScriptableObject
     {
         [Header("Damage")]
         [Tooltip("Players have 100 health.")]
-        [Min(0)] public int damage = 20;
+        [Min(0)] public int damage = 4;
+        [Min(0)] public int headshotDamage = 8;
         [Tooltip("Metres.")]
         [Min(1f)] public float range = 100f;
 
         [Header("Firing")]
-        [Min(0.1f)] public float shotsPerSecond = 8f;
-        [Tooltip("On: hold to keep firing. Off: one shot per click.")]
-        public bool automatic = true;
+        [Tooltip("The fastest you can click.")]
+        [Min(0.1f)] public float shotsPerSecond = 4f;
         [Tooltip("How far a shot can stray from the crosshair, in degrees.")]
-        [Range(0f, 20f)] public float spread = 0.5f;
-
-        [Header("Ammo")]
-        [Min(1)] public int magazineSize = 30;
-        [Tooltip("Seconds.")]
-        [Min(0f)] public float reloadTime = 1.6f;
+        [Range(0f, 20f)] public float spread;
 
         [Header("Recoil (degrees per shot)")]
-        [Min(0f)] public float recoilUp = 0.5f;
-        [Tooltip("Random kick to either side, up to this much.")]
-        [Min(0f)] public float recoilSide = 0.2f;
+        [Min(0f)] public float recoilUp = 0.8f;
+        [Tooltip("Each shot kicks this far to the left or to the right, at random.")]
+        [Min(0f)] public float recoilSide = 0.5f;
 
         public float SecondsPerShot => 1f / shotsPerSecond;
     }

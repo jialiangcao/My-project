@@ -1,5 +1,5 @@
 using System;
-using Game.Drugs;
+using Game.Abilities;
 using Game.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -8,179 +8,156 @@ using Random = UnityEngine.Random;
 namespace Game.Combat
 {
     /// <summary>
-    /// Firing and reloading. It has two halves:
+    /// Firing: one shot per click, with unlimited ammo. It has two halves:
     /// - Owner: reacts to input at once, works out what was hit, and reports it to the host.
     /// - Host: checks the report is believable, then applies the damage.
     /// The shooter's view decides what was hit because everyone sees opponents slightly in the past.
     /// If the host aimed for you, shots that looked perfect on your screen would miss.
+    ///
+    /// If an ability is loaded, the shot carries it as well as doing its normal damage.
     /// </summary>
-    [RequireComponent(typeof(Health), typeof(ShotEffects), typeof(PlayerStats))]
+    [RequireComponent(typeof(Health), typeof(ShotEffects), typeof(AbilitySystem))]
     public class WeaponController : NetworkBehaviour
     {
         // How much network delay the host forgives. Bigger is kinder to laggy players and to cheaters.
         const float PositionTolerance = 3f;
         const float TimingTolerance = 0.25f;
 
+        // A click this many seconds too early still counts, so clicking fast never loses shots.
+        const float ClickBuffer = 0.1f;
+
+        // Shared by everyone, so shooting doesn't create garbage. Enough for every part of four players.
+        static readonly RaycastHit[] hits = new RaycastHit[64];
+
         [SerializeField] WeaponDefinition weapon;
         [SerializeField] PlayerControls input;
         [SerializeField] PlayerLook look;
         [SerializeField] Transform aim;
-        [Tooltip("What stops bullets: everything except players.")]
+        [Tooltip("What bullets can hit: everything except the Player layer, which is only for bumping into. Hitboxes have their own layer.")]
         [SerializeField] LayerMask wallLayers;
 
         Health health;
         ShotEffects effects;
-        PlayerStats stats;
+        AbilitySystem abilities;
+        StatusEffects status;
 
         // Owner's side.
         float nextShotTime;
-        float reloadEndTime;
+        float clickExpiresAt = float.NegativeInfinity;
 
-        // Host's side: its own count, so a modified game can't fire faster or without ammo.
-        int hostAmmo;
+        // Host's side: its own count, so a modified game can't fire faster.
         float hostNextShotTime;
-        float hostReloadEndTime;
-        bool hostReloading;
 
-        public WeaponDefinition Weapon => weapon;
-        public int Ammo { get; private set; }
-        public bool IsReloading { get; private set; }
-
-        // The weapon's numbers after drugs. Both halves use these, so they agree.
-        float SecondsPerShot => weapon.SecondsPerShot / stats.Get(Stat.FireRate);
-        float ReloadTime => weapon.reloadTime / stats.Get(Stat.ReloadSpeed);
-
-        /// <summary>Runs for the shooter when the host confirms a hit. True if it was a kill.</summary>
-        public event Action<bool> HitConfirmed;
+        /// <summary>Runs for the shooter when the host confirms a hit: (was a kill, was a headshot).</summary>
+        public event Action<bool, bool> HitConfirmed;
 
         void Awake()
         {
             health = GetComponent<Health>();
             effects = GetComponent<ShotEffects>();
-            stats = GetComponent<PlayerStats>();
-        }
-
-        public override void OnNetworkSpawn()
-        {
-            Refill();
-            health.Changed += OnHealthChanged;
-        }
-
-        public override void OnNetworkDespawn() => health.Changed -= OnHealthChanged;
-
-        void OnHealthChanged(int before, int after)
-        {
-            if (before <= 0 && after > 0) Refill(); // Respawned.
-        }
-
-        void Refill()
-        {
-            Ammo = hostAmmo = weapon.magazineSize;
-            IsReloading = hostReloading = false;
+            abilities = GetComponent<AbilitySystem>();
+            status = GetComponent<StatusEffects>();
         }
 
         // ---------------------------------------------------------------- Owner
 
         void Update()
         {
-            if (!IsSpawned || !IsOwner || !health.IsAlive) return;
+            if (!IsSpawned || !IsOwner || !health.IsAlive || !status.CanAct) return;
 
-            if (IsReloading && Time.time >= reloadEndTime)
-            {
-                IsReloading = false;
-                Ammo = weapon.magazineSize;
-            }
-
-            bool wantsToFire = weapon.automatic ? input.FireHeld : input.FirePressed;
-            bool wantsToReload = input.ReloadPressed || (wantsToFire && Ammo == 0);
-
-            if (wantsToReload && !IsReloading && Ammo < weapon.magazineSize) StartReload();
-            else if (wantsToFire && !IsReloading && Ammo > 0 && Time.time >= nextShotTime) Fire();
-        }
-
-        void StartReload()
-        {
-            IsReloading = true;
-            reloadEndTime = Time.time + ReloadTime;
-            ReloadRpc();
+            if (input.FirePressed) clickExpiresAt = Time.time + ClickBuffer;
+            if (Time.time <= clickExpiresAt && Time.time >= nextShotTime) Fire();
         }
 
         void Fire()
         {
+            clickExpiresAt = float.NegativeInfinity;
+
             // Count from when this shot was due, not from now, or a low frame rate slows the gun.
             float due = Mathf.Max(nextShotTime, Time.time - Time.deltaTime);
-            nextShotTime = due + SecondsPerShot;
-            Ammo--;
+            nextShotTime = due + weapon.SecondsPerShot;
 
             Vector2 stray = Random.insideUnitCircle * weapon.spread;
             Vector3 direction = aim.rotation * Quaternion.Euler(stray.y, stray.x, 0f) * Vector3.forward;
 
             // Players' colliders otherwise only catch up with their movement every physics step.
             Physics.SyncTransforms();
-            bool hitSomething = Physics.Raycast(aim.position, direction, out RaycastHit hit, weapon.range,
-                                                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            bool hitSomething = FindHit(direction, out RaycastHit hit, out Hitbox part);
             Vector3 end = hitSomething ? hit.point : aim.position + direction * weapon.range;
-            Health target = hitSomething ? hit.collider.GetComponentInParent<Health>() : null;
+            Health target = part != null ? part.Owner : null;
+            bool headshot = part != null && part.IsHead;
 
-            effects.Play(end, hitSomething);
-            look.AddRecoil(weapon.recoilUp, Random.Range(-weapon.recoilSide, weapon.recoilSide));
+            effects.Play(end, hitSomething, abilities.Get(abilities.ArmedSlot));
+            float side = Random.value < 0.5f ? -weapon.recoilSide : weapon.recoilSide;
+            look.AddRecoil(weapon.recoilUp, side);
 
             // A reference to a player that didn't exist is "nothing hit".
             NetworkObjectReference targetReference = target != null ? target.NetworkObject : default(NetworkObjectReference);
-            FireRpc(aim.position, end, hitSomething, targetReference);
+            FireRpc(aim.position, end, hitSomething, targetReference, headshot);
+        }
+
+        /// <summary>The first wall or hitbox in the way. Part is null if it was a wall.</summary>
+        bool FindHit(Vector3 direction, out RaycastHit first, out Hitbox part)
+        {
+            first = default;
+            part = null;
+            bool found = false;
+
+            // The gun is held at your own chest, so your own hitboxes have to be skipped.
+            int count = Physics.RaycastNonAlloc(aim.position, direction, hits, weapon.range, wallLayers,
+                                                QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
+            {
+                hits[i].collider.TryGetComponent(out Hitbox hitbox);
+                if (hitbox != null ? hitbox.Owner == health : hits[i].collider.isTrigger) continue;
+                if (found && hits[i].distance >= first.distance) continue;
+                found = true;
+                first = hits[i];
+                part = hitbox;
+            }
+            return found;
         }
 
         // ---------------------------------------------------------------- Host
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        void ReloadRpc()
+        void FireRpc(Vector3 origin, Vector3 end, bool hitSomething, NetworkObjectReference targetReference,
+                     bool headshot)
         {
-            if (!health.IsAlive || hostReloading) return;
-            hostReloading = true;
-            hostReloadEndTime = Time.time + ReloadTime;
-        }
+            if (!health.IsAlive || !status.CanAct || Time.time < hostNextShotTime - TimingTolerance) return;
+            hostNextShotTime = Mathf.Max(hostNextShotTime, Time.time) + weapon.SecondsPerShot;
 
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        void FireRpc(Vector3 origin, Vector3 end, bool hitSomething, NetworkObjectReference targetReference)
-        {
-            if (!health.IsAlive || !HostSpendAmmo()) return;
+            int abilitySlot = abilities.TakeArmed(); // Used up even if the shot misses.
+            ShowShotRpc(end, hitSomething, abilitySlot);
+            if (!IsBelievableShot(origin, end)) return;
 
-            ShowShotRpc(end, hitSomething);
-
-            if (!targetReference.TryGet(out NetworkObject targetObject)) return;
-            if (!targetObject.TryGetComponent(out Health target)) return;
-            if (!IsBelievableHit(origin, end, target)) return;
-
-            float damage = weapon.damage * stats.Get(Stat.DamageDealt)
-                         * target.GetComponent<PlayerStats>().Get(Stat.DamageTaken);
-            bool killed = target.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(damage)), OwnerClientId);
-            HitConfirmedRpc(killed);
-        }
-
-        /// <summary>Returns false if this player shouldn't have been able to fire.</summary>
-        bool HostSpendAmmo()
-        {
-            if (hostReloading && Time.time >= hostReloadEndTime - TimingTolerance)
+            Health target = FindTarget(targetReference, origin, end);
+            if (target != null)
             {
-                hostReloading = false;
-                hostAmmo = weapon.magazineSize;
+                bool hurt = target.CanBeHurt;
+                bool killed = target.TakeDamage(headshot ? weapon.headshotDamage : weapon.damage, OwnerClientId);
+                if (hurt) HitConfirmedRpc(killed, headshot); // No hit marker on someone in an Ice Box.
+                target.GetComponent<StatusEffects>().OnShotBy(status);
             }
-
-            bool tooFast = Time.time < hostNextShotTime - TimingTolerance;
-            if (hostReloading || hostAmmo <= 0 || tooFast) return false;
-
-            hostAmmo--;
-            hostNextShotTime = Mathf.Max(hostNextShotTime, Time.time) + SecondsPerShot;
-            return true;
+            abilities.Land(abilitySlot, origin, end, target);
         }
+
+        /// <summary>The player who was hit, or null if nobody was, or if it isn't believable.</summary>
+        Health FindTarget(NetworkObjectReference reference, Vector3 origin, Vector3 end)
+        {
+            if (!reference.TryGet(out NetworkObject targetObject)) return null;
+            if (!targetObject.TryGetComponent(out Health target)) return null;
+            return IsBelievableHit(origin, end, target) ? target : null;
+        }
+
+        /// <summary>The shooter must be about where they say they were, and the shot within range.</summary>
+        bool IsBelievableShot(Vector3 origin, Vector3 end) =>
+            Vector3.Distance(origin, end) <= weapon.range + 1f
+            && Vector3.Distance(origin, transform.position) <= PositionTolerance;
 
         bool IsBelievableHit(Vector3 origin, Vector3 end, Health target)
         {
             if (target == health || !target.IsAlive) return false;
-            if (Vector3.Distance(origin, end) > weapon.range + 1f) return false;
-
-            // Both players must be about where the shooter says they were.
-            if (Vector3.Distance(origin, transform.position) > PositionTolerance) return false;
             if (Vector3.Distance(end, target.transform.position) > PositionTolerance) return false;
 
             // No shooting through walls.
@@ -191,9 +168,10 @@ namespace Game.Combat
 
         /// <summary>Lets everyone else see the shot. The shooter already has.</summary>
         [Rpc(SendTo.NotOwner, InvokePermission = RpcInvokePermission.Server)]
-        void ShowShotRpc(Vector3 end, bool hitSomething) => effects.Play(end, hitSomething);
+        void ShowShotRpc(Vector3 end, bool hitSomething, int abilitySlot) =>
+            effects.Play(end, hitSomething, abilities.Get(abilitySlot));
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-        void HitConfirmedRpc(bool killed) => HitConfirmed?.Invoke(killed);
+        void HitConfirmedRpc(bool killed, bool headshot) => HitConfirmed?.Invoke(killed, headshot);
     }
 }

@@ -1,0 +1,4 @@
+AK-47 model
+License: CC0 (public domain), https://opengameart.org/node/4244 "High-poly AK-47"
+Changed: split into metal, wood, magazine and bolt, scaled to metres, given texture coordinates.
+The textures were made for this project.

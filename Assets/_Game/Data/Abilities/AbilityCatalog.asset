@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 130fbdc4045504fcdae23a765a98962c, type: 3}
+  m_Name: AbilityCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Abilities.AbilityCatalog
+  abilities:
+  - {fileID: 11400000, guid: 30f4cda7159414f8c9a28571dd0b7062, type: 2}
+  - {fileID: 11400000, guid: fbf1da18603d24dc2897b30c08c66d30, type: 2}
+  - {fileID: 11400000, guid: e081c9fcf7ccd4b4792239ed4218b361, type: 2}
+  - {fileID: 11400000, guid: e3d3d1874b15341d0ba12a4465447baa, type: 2}
+  - {fileID: 11400000, guid: 1fa750dadf6bf4920869b0f405c918f3, type: 2}
+  - {fileID: 11400000, guid: 5bbbf6e8d07c34822990d31e3bd5faa5, type: 2}
+  - {fileID: 11400000, guid: cbfbeb68033324ce9bfcda2b9ccb9629, type: 2}
+  - {fileID: 11400000, guid: 893cc2f5352914af5b06dfe78e9a14da, type: 2}
+  - {fileID: 11400000, guid: 6f263fe3e7e804eaaa50b5bc8a9a57e9, type: 2}
+  - {fileID: 11400000, guid: 172ba73b22a7945299ac12c12360a6ff, type: 2}
+  - {fileID: 11400000, guid: bc500767a48424ed5b7a1c5c5cb894f7, type: 2}

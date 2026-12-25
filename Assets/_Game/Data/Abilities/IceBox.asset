@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09ae434eb9e5b45cfb7deb91ae8e0118, type: 3}
+  m_Name: IceBox
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Abilities.AbilityDefinition
+  type: 7
+  displayName: Ice Box
+  icon: {fileID: 21300000, guid: 69d1c52ba9af445c79560a301d0e12af, type: 3}
+  description: Freezes you for 4 s. You can't act or be hurt, and you heal 10 a second.
+  color: {r: 0.5, g: 0.88, b: 1, a: 1}
+  cooldown: 35
+  amount: 10
+  duration: 4
+  radius: 0
+  warning: {fileID: 11400000, guid: 7b23d7b1222354cae86ae78ae1fb47cc, type: 2}
+  held: {fileID: 0}

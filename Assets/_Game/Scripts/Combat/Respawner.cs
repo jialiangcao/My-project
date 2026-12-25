@@ -1,5 +1,3 @@
-using System.Collections;
-using Game.Networking;
 using Game.Player;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -8,85 +6,43 @@ using UnityEngine;
 namespace Game.Combat
 {
     /// <summary>
-    /// Brings a dead player back after a delay. The host decides when and where. The owner does the
-    /// actual move, because each player controls their own position.
+    /// Moves a player to a spawn point. RoundManager decides when and where, on the host. The owner
+    /// does the actual move, because each player controls their own position.
     /// </summary>
-    [RequireComponent(typeof(Health), typeof(NetworkTransform))]
+    [RequireComponent(typeof(NetworkTransform), typeof(CharacterController))]
     public class Respawner : NetworkBehaviour
     {
-        const float MoveTimeout = 3f;
+        [SerializeField] PlayerMotor motor;
+        [SerializeField] PlayerLook look;
 
-        [SerializeField, Min(0f)] float respawnDelay = 3f;
-
-        Health health;
         NetworkTransform networkTransform;
-
-        public float RespawnDelay => respawnDelay;
+        CharacterController controller;
 
         void Awake()
         {
-            health = GetComponent<Health>();
             networkTransform = GetComponent<NetworkTransform>();
+            controller = GetComponent<CharacterController>();
         }
 
-        public override void OnNetworkSpawn()
-        {
-            if (IsServer) health.Died += OnDied;
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            health.Died -= OnDied;
-            StopAllCoroutines();
-        }
-
-        void OnDied(ulong killerId) => StartCoroutine(RespawnAfterDelay());
-
-        // A coroutine: a method that can pause at each "yield" and carry on in a later frame.
-        IEnumerator RespawnAfterDelay()
-        {
-            yield return new WaitForSeconds(respawnDelay);
-
-            Transform spawn = FindSafestSpawn();
-            MoveToSpawnRpc(spawn.position, spawn.rotation);
-
-            // Stay dead until the move reaches us, so nobody can be shot at their old position.
-            float giveUpAt = Time.time + MoveTimeout;
-            while (Vector3.Distance(transform.position, spawn.position) > 1f && Time.time < giveUpAt)
-                yield return null;
-
-            health.RestoreToFull();
-        }
+        /// <summary>Host only. Works on living and dead players.</summary>
+        public void MoveTo(Transform spawn) => MoveToSpawnRpc(spawn.position, spawn.rotation);
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void MoveToSpawnRpc(Vector3 position, Quaternion rotation)
         {
+            // Both are already off for a dead player. For a living one, switching them off and on
+            // makes the controller accept the new position, and the motor forget its speed.
+            bool wasControlled = controller.enabled;
+            bool wasMoving = motor.enabled;
+            motor.enabled = false;
+            controller.enabled = false;
+
             // Teleport, so other players don't see us slide across the map.
             networkTransform.Teleport(position, rotation, transform.localScale);
-        }
+            look.ShowPitch(0f);
 
-        /// <summary>The spawn point furthest from the nearest living opponent.</summary>
-        Transform FindSafestSpawn()
-        {
-            var spawns = FindAnyObjectByType<SpawnPoints>();
-            Transform best = spawns.Get(0);
-            float bestDistance = -1f;
-
-            for (int i = 0; i < spawns.Count; i++)
-            {
-                Transform spawn = spawns.Get(i);
-                float nearest = float.MaxValue;
-                foreach (NetworkPlayer player in NetworkPlayer.All)
-                {
-                    if (player.Health == health || !player.Health.IsAlive) continue;
-                    nearest = Mathf.Min(nearest, Vector3.Distance(spawn.position, player.transform.position));
-                }
-
-                if (nearest <= bestDistance) continue;
-                bestDistance = nearest;
-                best = spawn;
-            }
-            return best;
+            controller.enabled = wasControlled;
+            motor.enabled = wasMoving;
         }
     }
 }

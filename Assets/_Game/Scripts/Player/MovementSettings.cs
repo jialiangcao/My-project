@@ -3,50 +3,41 @@ using UnityEngine;
 namespace Game.Player
 {
     /// <summary>
-    /// Tuning values for movement. A ScriptableObject is a data file: edit
-    /// Assets/_Game/Data/Player/MovementSettings.asset in the Inspector, even while playing.
+    /// Movement numbers, in Counter-Strike's own units so you can compare them with CS2's console
+    /// settings (named in each tooltip). 1 unit is an inch, 2.54 cm, so 215 is 5.5 metres per second.
+    /// Edit Data/Player/MovementSettings.asset, even while playing.
     /// </summary>
     [CreateAssetMenu(menuName = "Game/Movement Settings")]
     public class MovementSettings : ScriptableObject
     {
+        public const float MetresPerUnit = 0.0254f;
+
+        [Header("Speed (units per second)")]
+        [Tooltip("CS2: AK-47 215, M4 225, knife 250.")]
+        [Min(1f)] public float runSpeed = 215f;
+        [Tooltip("Holding walk: this fraction of run speed.")]
+        [Range(0.05f, 1f)] public float walkFraction = 0.52f;
+        [Tooltip("Crouched: this fraction of run speed.")]
+        [Range(0.05f, 1f)] public float crouchFraction = 0.34f;
+
         [Header("Ground")]
-        [Tooltip("Top speed in metres per second.")]
-        [Min(0f)] public float moveSpeed = 7f;
-        [Tooltip("How quickly you reach top speed. Higher is snappier. Time taken = moveSpeed / this.")]
-        [Min(0f)] public float groundAcceleration = 45f;
-        [Tooltip("How quickly you stop after letting go. Lower means more glide.")]
-        [Min(0f)] public float groundDeceleration = 35f;
+        [Tooltip("sv_accelerate. How hard you push towards the speed you want.")]
+        [Min(0f)] public float accelerate = 5.5f;
+        [Tooltip("sv_friction. The fraction of your speed lost per second. Always on, even while running.")]
+        [Min(0f)] public float friction = 5.2f;
+        [Tooltip("sv_stopspeed. Below this, friction stops weakening, so you stop instead of drifting.")]
+        [Min(0f)] public float stopSpeed = 80f;
 
         [Header("Air")]
-        [Tooltip("How much you can steer while airborne. Lower means more commitment to a jump.")]
-        [Min(0f)] public float airAcceleration = 20f;
-        [Tooltip("Jump height in metres.")]
-        [Min(0f)] public float jumpHeight = 1.2f;
-        [Tooltip("Downward acceleration. Real gravity is 9.81, but games feel better with more.")]
-        [Min(0.01f)] public float gravity = 20f;
-
-        [Header("Jump forgiveness (seconds)")]
-        [Tooltip("You can still jump this long after walking off a ledge.")]
-        [Min(0f)] public float coyoteTime = 0.1f;
-        [Tooltip("A jump pressed this long before landing still counts.")]
-        [Min(0f)] public float jumpBufferTime = 0.1f;
-
-        [Header("Slide")]
-        [Tooltip("You must be moving at least this fast to start a slide.")]
-        [Min(0f)] public float slideMinStartSpeed = 4f;
-        [Tooltip("The slide ends when you slow to this speed.")]
-        [Min(0f)] public float slideEndSpeed = 2.5f;
-        [Tooltip("Speed lost per second while sliding.")]
-        [Min(0f)] public float slideFriction = 6f;
-        [Tooltip("Jump at least this long into a slide to leave with the speed you entered it with.")]
-        [Min(0f)] public float slideJumpMinTime = 0.4f;
-
-        [Header("Timed slide: keeps your momentum after a fall")]
-        [Tooltip("Press slide within this many seconds of landing, before or after.")]
-        [Min(0f)] public float slideTimingWindow = 0.15f;
-        [Tooltip("How long a well-timed slide loses no speed. Normal friction applies afterwards.")]
-        [Min(0f)] public float slideMomentumTime = 0.6f;
-        [Tooltip("Shorter falls than this don't count, so small bumps can't be used.")]
-        [Min(0f)] public float slideMinAirTime = 0.2f;
+        [Tooltip("sv_airaccelerate.")]
+        [Min(0f)] public float airAccelerate = 12f;
+        [Tooltip("sv_air_max_wishspeed. The keys can only push you to this speed in the air. Turning while you strafe gets around it, which is what air strafing is.")]
+        [Min(0f)] public float airMaxWishSpeed = 30f;
+        [Tooltip("sv_jump_impulse. Upward speed of a jump. 302 peaks at 57 units, 1.45 metres.")]
+        [Min(0f)] public float jumpImpulse = 301.99338f;
+        [Tooltip("sv_gravity.")]
+        [Min(1f)] public float gravity = 800f;
+        [Tooltip("A jump cuts your speed to this many times run speed, so chained jumps can't build up endlessly.")]
+        [Min(1f)] public float bunnyHopLimit = 1.1f;
     }
 }

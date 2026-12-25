@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b25f5bdcd75a4204a9eed71b05212e1, type: 3}
+  m_Name: StatusIcons
+  m_EditorClassIdentifier: Assembly-CSharp::Game.UI.StatusIcons
+  shield: {fileID: 21300000, guid: a26a5bd3a89e14dfe91aec9aa797fb66, type: 3}
+  entries:
+  - type: 0
+    icon: {fileID: 21300000, guid: ba6b40b560ea64451a50416f65509f71, type: 3}
+  - type: 1
+    icon: {fileID: 21300000, guid: 213eb3daa01b64cab80adc92ff3fd4c1, type: 3}
+  - type: 2
+    icon: {fileID: 21300000, guid: e986c6c5391c64f71b8d9a97016c9995, type: 3}
+  - type: 3
+    icon: {fileID: 21300000, guid: 69d1c52ba9af445c79560a301d0e12af, type: 3}
+  - type: 4
+    icon: {fileID: 21300000, guid: b8dda765fdd724677960c3730fb08967, type: 3}
+  - type: 5
+    icon: {fileID: 21300000, guid: c2e182fc0a1dd47089c9e9e0faa51ad5, type: 3}
+  - type: 6
+    icon: {fileID: 21300000, guid: 02ce3b166d0e340d8818da9b6efd34c5, type: 3}
+  - type: 7
+    icon: {fileID: 21300000, guid: d0dd89734e26c46eca76d653041f9622, type: 3}

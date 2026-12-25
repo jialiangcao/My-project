@@ -1,0 +1,42 @@
+Sounds
+All made from recordings on opengameart.org that are CC0: free for any use, no credit needed.
+They were cut and mixed by docs/sound/build.py. Files used (folder name in the script, then the download):
+
+ak47: The Free Firearm Sound Library, https://opengameart.org/content/the-free-firearm-sound-library (C_28P.wav)
+steps: https://opengameart.org/sites/default/files/%5Bkdd%5DDifferentSteps_0.zip
+fantozzi: https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z
+sfx100b: https://opengameart.org/sites/default/files/sfx_100_v2.zip
+sfx100a: https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip
+rpg80: https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip
+breaking: https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip
+iceshatter: https://opengameart.org/sites/default/files/IceShatters_0.zip
+icespells: https://opengameart.org/sites/default/files/icespells.zip
+freeze: https://opengameart.org/sites/default/files/freeze.wav
+thunder: https://opengameart.org/sites/default/files/rain-thunder.ogg
+winch: https://opengameart.org/sites/default/files/winch.zip
+chunky: https://opengameart.org/sites/default/files/Chunky%20Explosion.mp3
+expl1: https://opengameart.org/sites/default/files/explosion1_0.ogg
+fantasyweapons: https://opengameart.org/sites/default/files/weapons-apparel.zip
+swords: https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip
+heart: https://opengameart.org/sites/default/files/heartbeat_slow_0.wav
+dungeon: https://opengameart.org/sites/default/files/dungeon_ambient_1_0.ogg
+fire: https://opengameart.org/sites/default/files/fire.wav
+wood: https://opengameart.org/sites/default/files/independent_nu_ljudbank-wood_crack_hit_destruction.7z
+earth: https://opengameart.org/sites/default/files/Earth%20Element%20Magic%20Spell_0.flac
+cure: https://opengameart.org/sites/default/files/curemagic.zip
+ghost: https://opengameart.org/sites/default/files/ghostbreath.flac
+grunts: https://opengameart.org/sites/default/files/death%20pain%20grunts.wav
+meat: https://opengameart.org/sites/default/files/rippingintomeat_0.mp3
+impact: https://opengameart.org/sites/default/files/qubodupImpact.7z
+rustle: https://opengameart.org/sites/default/files/qubodup-rustle.7z
+stonedoor: https://opengameart.org/sites/default/files/stone_door.ogg
+flame: https://opengameart.org/sites/default/files/flame_0.ogg
+wind: https://opengameart.org/sites/default/files/wind%20woosh%20loop.ogg
+punch: https://opengameart.org/sites/default/files/qubodupPunch.7z
+flare: https://opengameart.org/sites/default/files/ignition.flac
+cavein: https://opengameart.org/sites/default/files/cave_in_-_starninjas_0.ogg
+clink: https://opengameart.org/sites/default/files/clink1_0.wav
+clink2: https://opengameart.org/sites/default/files/clink2.wav
+clink3: https://opengameart.org/sites/default/files/clink3.wav
+
+Dungeon/Ambience.ogg is the dungeon file, unchanged.

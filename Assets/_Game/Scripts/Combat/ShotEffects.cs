@@ -1,59 +1,80 @@
-using System.Collections;
+using Game.Abilities;
+using Game.Sounds;
+using Game.Visuals;
 using UnityEngine;
 
 namespace Game.Combat
 {
-    /// <summary>What a shot looks like: a muzzle flash, a streak to where it landed, and a spark there.</summary>
+    /// <summary>
+    /// What a shot looks and sounds like: the gun kicks and throws out an empty casing, a bullet flies to where
+    /// the shot landed, and stone chips or blood fly off there.
+    /// </summary>
     public class ShotEffects : MonoBehaviour
     {
         [SerializeField] Transform muzzle;
+        [Tooltip("Switched on for a moment. Turned at random each time, so no two look the same.")]
         [SerializeField] GameObject flash;
-        [SerializeField] LineRenderer tracer;
-        [SerializeField] Transform spark;
-        [SerializeField, Min(0.01f)] float duration = 0.05f;
+        [SerializeField, Min(0.01f)] float flashTime = 0.045f;
+        [SerializeField] ParticleSystem smoke;
+        [SerializeField] GunView gun;
+        [SerializeField] Bullet bulletPrefab;
+        [SerializeField] FallingProp casingPrefab;
+        [Tooltip("Where empty casings come out. Forward is the way they fly.")]
+        [SerializeField] Transform ejector;
+        [SerializeField] OneShotEffect stoneImpact, bodyImpact;
+        [Tooltip("Added when an ability is loaded into the shot, in its color.")]
+        [SerializeField] OneShotEffect magicImpact;
+        [SerializeField] LayerMask surfaces;
+        [SerializeField] SoundCue shot;
+        [Tooltip("Added when an ability is loaded into the shot.")]
+        [SerializeField] SoundCue magicShot;
 
-        Coroutine playing;
+        float flashEnds;
 
-        void Awake()
+        void Awake() => flash.SetActive(false);
+        void OnDisable() => flash.SetActive(false);
+
+        void Update()
         {
-            // Free these from the gun, so they stay put in the world while the player moves.
-            tracer.transform.SetParent(null);
-            spark.SetParent(null);
-            Hide();
+            if (flash.activeSelf && Time.time >= flashEnds) flash.SetActive(false);
         }
 
-        void OnDisable() => Hide();
-
-        void OnDestroy()
-        {
-            if (tracer != null) Destroy(tracer.gameObject);
-            if (spark != null) Destroy(spark.gameObject);
-        }
-
-        public void Play(Vector3 end, bool hitSomething)
+        /// <summary>Ability is the one loaded into this shot, or null.</summary>
+        public void Play(Vector3 end, bool hitSomething, AbilityDefinition ability)
         {
             if (!isActiveAndEnabled) return;
-            if (playing != null) StopCoroutine(playing);
-            playing = StartCoroutine(Show(end, hitSomething));
-        }
 
-        IEnumerator Show(Vector3 end, bool hitSomething)
-        {
+            shot.Play(muzzle.position);
+            if (ability != null) magicShot.Play(muzzle.position);
+            gun.Kick();
+            flash.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f);
             flash.SetActive(true);
-            tracer.SetPosition(0, muzzle.position);
-            tracer.SetPosition(1, end);
-            tracer.enabled = true;
-            spark.position = end;
-            spark.gameObject.SetActive(hitSomething);
-            yield return new WaitForSeconds(duration);
-            Hide();
+            flashEnds = Time.time + flashTime;
+            smoke.Emit(3);
+
+            Vector3 direction = (end - muzzle.position).normalized;
+            Color? color = ability != null ? ability.color : null;
+            Bullet bullet = Instantiate(bulletPrefab, muzzle.position, Quaternion.LookRotation(direction));
+            bullet.Fly(end, color, () =>
+            {
+                if (hitSomething) Land(end, direction, color);
+            });
+
+            FallingProp casing = Instantiate(casingPrefab, ejector.position, transform.rotation);
+            casing.Throw(ejector.forward * Random.Range(1.8f, 2.8f) + Vector3.up * Random.Range(1f, 1.8f), Random.insideUnitSphere * 1500f);
         }
 
-        void Hide()
+        void Land(Vector3 end, Vector3 direction, Color? ability)
         {
-            if (flash != null) flash.SetActive(false);
-            if (tracer != null) tracer.enabled = false;
-            if (spark != null) spark.gameObject.SetActive(false);
+            // Look again at the same spot, to learn what it is and which way the surface faces.
+            bool found = Physics.Raycast(end - direction * 0.4f, direction, out RaycastHit hit, 0.8f, surfaces,
+                                         QueryTriggerInteraction.Collide);
+            Quaternion outwards = Quaternion.LookRotation(found ? hit.normal : -direction);
+            bool isBody = found && hit.collider.TryGetComponent(out Hitbox _);
+
+            if (isBody) bodyImpact.Spawn(end, outwards);
+            else if (found) stoneImpact.Spawn(hit.point, outwards); // Otherwise they already moved away.
+            if (ability is Color color) magicImpact.Spawn(end, outwards, 1f, color);
         }
     }
 }

@@ -3,53 +3,48 @@ using UnityEngine;
 namespace Game.Player
 {
     /// <summary>
-    /// Makes the player shorter while sliding: the collider (what can be hit and what bumps into
-    /// things), the visible body, and the camera height.
+    /// Standing or crouched: how tall the collider that bumps into walls is, and the eye height.
+    /// HumanoidBody bends the visible body to match. Sizes are Counter-Strike's.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class PlayerStance : MonoBehaviour
     {
         [SerializeField] Transform cameraPivot;
-        [SerializeField] Transform body;
-        [SerializeField, Min(0.8f)] float slideHeight = 1f;
-        [Tooltip("How fast the camera moves between heights, in metres per second.")]
-        [SerializeField, Min(0f)] float cameraSpeed = 6f;
+        [Tooltip("Metres. CS: 72 units standing, 54 crouched.")]
+        [SerializeField, Min(0.8f)] float standHeight = 1.83f;
+        [SerializeField, Min(0.8f)] float crouchHeight = 1.37f;
+        [Tooltip("Metres. CS: 64 units standing, 46 crouched.")]
+        [SerializeField, Min(0.1f)] float standEyes = 1.63f;
+        [SerializeField, Min(0.1f)] float crouchEyes = 1.17f;
+        [Tooltip("Seconds to crouch or stand up.")]
+        [SerializeField, Min(0.01f)] float crouchTime = 0.2f;
 
         CharacterController controller;
-        float standHeight, eyeGap;
-        Vector3 standBodyScale;
 
-        /// <summary>Set by NetworkPlayer, so opponents' bodies get lower on your screen too.</summary>
-        public bool IsLow { get; set; }
+        /// <summary>Set by NetworkPlayer, so opponents crouch on your screen too.</summary>
+        public bool WantsCrouch { get; set; }
 
-        void Awake()
+        /// <summary>Stays true after letting go if there's no room to stand.</summary>
+        public bool IsCrouched { get; private set; }
+
+        /// <summary>How far the eyes are below standing height right now, in metres. Changes smoothly.</summary>
+        public float Drop => standEyes - cameraPivot.localPosition.y;
+
+        void Awake() => controller = GetComponent<CharacterController>();
+
+        void LateUpdate() // After every Update, so WantsCrouch is up to date.
         {
-            controller = GetComponent<CharacterController>();
-            standHeight = controller.height;
-            eyeGap = standHeight - cameraPivot.localPosition.y;
-            standBodyScale = body.localScale;
-        }
+            if (WantsCrouch != IsCrouched && (WantsCrouch || HasRoomToStand()))
+            {
+                IsCrouched = WantsCrouch;
+                controller.height = IsCrouched ? crouchHeight : standHeight;
+                controller.center = Vector3.up * (controller.height * 0.5f); // Feet stay in place.
+            }
 
-        void LateUpdate() // After every Update, so IsLow is up to date.
-        {
-            if (IsLow) SetHeight(slideHeight);
-            else if (controller.height < standHeight && HasRoomToStand()) SetHeight(standHeight);
-
+            float speed = (standEyes - crouchEyes) / crouchTime;
             Vector3 eye = cameraPivot.localPosition;
-            eye.y = Mathf.MoveTowards(eye.y, controller.height - eyeGap, cameraSpeed * Time.deltaTime);
+            eye.y = Mathf.MoveTowards(eye.y, IsCrouched ? crouchEyes : standEyes, speed * Time.deltaTime);
             cameraPivot.localPosition = eye;
-        }
-
-        void SetHeight(float height)
-        {
-            if (Mathf.Approximately(controller.height, height)) return;
-
-            // Keep the feet in place: only the top moves.
-            Vector3 middle = Vector3.up * (height * 0.5f);
-            controller.height = height;
-            controller.center = middle;
-            body.localPosition = middle;
-            body.localScale = Vector3.Scale(standBodyScale, new Vector3(1f, height / standHeight, 1f));
         }
 
         bool HasRoomToStand()

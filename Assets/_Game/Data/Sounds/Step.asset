@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a285aaaca301477fb8fc948724008af, type: 3}
+  m_Name: Step
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Sounds.SoundCue
+  clips:
+  - {fileID: 8300000, guid: 418fdec3d206c42b389252a9219b320e, type: 3}
+  - {fileID: 8300000, guid: 2e0fbd534dc0e4ec495307dbfd97f0f9, type: 3}
+  - {fileID: 8300000, guid: 953cf447fbeb947d48081d0b4a410c27, type: 3}
+  - {fileID: 8300000, guid: 3ae823a965934468da477bc4ec4added, type: 3}
+  - {fileID: 8300000, guid: 179b8687f27324703aae8c0ff36d07e9, type: 3}
+  - {fileID: 8300000, guid: 989935e08cce2424e97c58dc501e6229, type: 3}
+  volume: 0.45
+  pitchSpread: 0.08
+  loops: 0
+  isFlat: 0
+  near: 1.5
+  range: 22
+  isAmbience: 0

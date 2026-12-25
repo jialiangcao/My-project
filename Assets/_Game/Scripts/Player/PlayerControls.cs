@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game.Player
 {
     /// <summary>
-    /// What a player wants to do right now. Movement, weapons and drugs read only this, so they don't
+    /// What a player wants to do right now. Movement, weapons and abilities read only this, so they don't
     /// care who decides: PlayerInputReader fills it in from your keys, BotInput from simple rules.
     /// </summary>
     public abstract class PlayerControls : MonoBehaviour
@@ -22,21 +22,20 @@ namespace Game.Player
 
         // "Pressed" is true only during the frame it was pressed. "Held" stays true while it's down.
         public bool JumpPressed { get; protected set; }
-        public bool SlidePressed { get; protected set; }
-        public bool SlideHeld { get; protected set; }
+        public bool CrouchHeld { get; protected set; }
+        public bool WalkHeld { get; protected set; }
         public bool FirePressed { get; protected set; }
-        public bool FireHeld { get; protected set; }
-        public bool ReloadPressed { get; protected set; }
-        public bool UseDrug1Pressed { get; protected set; }
-        public bool UseDrug2Pressed { get; protected set; }
+
+        /// <summary>The hotbar slot pressed this frame, counting from 0, or -1 for none.</summary>
+        public int AbilityPressed { get; protected set; } = -1;
 
         /// <summary>Let go of everything.</summary>
         protected void ReleaseAll()
         {
             Move = LookDelta = LookStick = Vector2.zero;
-            JumpPressed = SlidePressed = SlideHeld = false;
-            FirePressed = FireHeld = ReloadPressed = false;
-            UseDrug1Pressed = UseDrug2Pressed = false;
+            JumpPressed = CrouchHeld = WalkHeld = false;
+            FirePressed = false;
+            AbilityPressed = -1;
         }
     }
 }

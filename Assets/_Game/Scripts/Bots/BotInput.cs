@@ -1,6 +1,6 @@
 using System.Collections.Generic;
+using Game.Abilities;
 using Game.Combat;
-using Game.Drugs;
 using Game.Networking;
 using Game.Player;
 using UnityEngine;
@@ -10,7 +10,7 @@ namespace Game.Bots
 {
     /// <summary>
     /// A simple bot. It never moves, shoots or heals by itself: it only "presses buttons", like a
-    /// person. So it follows every rule you do, and new weapons, drugs and maps mostly just work.
+    /// person. So it follows every rule you do, and new weapons and maps mostly just work.
     ///
     /// It has two modes: Fight when it can see an opponent, and Explore when it can't.
     /// </summary>
@@ -32,8 +32,9 @@ namespace Game.Bots
         [SerializeField] Transform eyes;
 
         NetworkPlayer self;
-        WeaponController weapon;
-        DrugSystem drugs;
+        AbilitySystem abilities;
+        StatusEffects status;
+        float opponentDistance;
         LayerMask wallLayers;
 
         float seenFor;
@@ -44,7 +45,7 @@ namespace Game.Bots
         float nextBurstChangeTime;
         float strafeSide = 1f;
         float nextStrafeTime;
-        float nextDrugTime;
+        float nextAbilityTime;
 
         Vector3 goal;
         bool hasGoal;
@@ -74,8 +75,8 @@ namespace Game.Bots
         void Awake()
         {
             self = GetComponent<NetworkPlayer>();
-            weapon = GetComponent<WeaponController>();
-            drugs = GetComponent<DrugSystem>();
+            abilities = GetComponent<AbilitySystem>();
+            status = GetComponent<StatusEffects>();
             path = new NavMeshPath();
             wallLayers = Physics.DefaultRaycastLayers & ~(1 << gameObject.layer); // All but players.
         }
@@ -127,10 +128,11 @@ namespace Game.Bots
 
         bool CanSee(NetworkPlayer opponent)
         {
-            Vector3 toOpponent = opponent.BodyCenter - eyes.position;
+            if (status.Has(StatusType.Blind)) return false;
+            Vector3 toOpponent = opponent.Chest - eyes.position;
             bool inView = Vector3.Angle(eyes.forward, toOpponent) <= settings.viewAngle * 0.5f;
             if (!inView && Time.time > alertUntil) return false;
-            return !Physics.Linecast(eyes.position, opponent.BodyCenter, wallLayers, QueryTriggerInteraction.Ignore);
+            return !Physics.Linecast(eyes.position, opponent.Chest, wallLayers, QueryTriggerInteraction.Ignore);
         }
 
         // ---------------------------------------------------------------- Fight
@@ -138,11 +140,12 @@ namespace Game.Bots
         void Fight(NetworkPlayer opponent)
         {
             seenFor += Time.deltaTime;
+            opponentDistance = Vector3.Distance(transform.position, opponent.transform.position);
             SetGoal(opponent.transform.position); // Where to look first if we lose sight of them.
 
-            AimAndShoot(opponent.BodyCenter);
+            AimAndShoot(opponent.Chest);
             Strafe(opponent.transform.position);
-            if (settings.usesDrugs) TryUseDrug();
+            TryUseAbility(inFight: true);
         }
 
         void AimAndShoot(Vector3 target)
@@ -164,7 +167,7 @@ namespace Game.Bots
             }
 
             bool shoot = isBursting && seenFor >= settings.reactionTime && angleLeft <= FireAngle;
-            FireHeld = FirePressed = shoot; // Both, so it works with any kind of weapon.
+            FirePressed = shoot; // Clicks every frame; the gun limits the speed.
         }
 
         void Strafe(Vector3 opponentPosition)
@@ -184,19 +187,31 @@ namespace Game.Bots
             MoveInDirection(forward * approach + side);
         }
 
-        void TryUseDrug()
+        /// <summary>Uses a random ability that is ready and makes sense, then waits a while.</summary>
+        void TryUseAbility(bool inFight)
         {
-            if (Time.time < nextDrugTime) return;
-            nextDrugTime = Time.time + 2f;
+            if (!settings.usesAbilities || Time.time < nextAbilityTime) return;
 
-            for (int slot = 0; slot < DrugSystem.SlotCount; slot++)
-            {
-                DrugDefinition drug = drugs.GetCarried(slot);
-                if (drug == null || drugs.Meter + drug.meterCost > drugs.Settings.overdoseAbove) continue;
-                if (slot == 0) UseDrug1Pressed = true;
-                else UseDrug2Pressed = true;
-                return;
-            }
+            var options = new List<int>();
+            for (int slot = 0; slot < abilities.SlotCount; slot++)
+                if (abilities.CooldownLeft(slot) <= 0f && IsUseful(abilities.Get(slot), inFight))
+                    options.Add(slot);
+            if (options.Count == 0) return;
+
+            AbilityPressed = options[Random.Range(0, options.Count)];
+            nextAbilityTime = Time.time + RandomIn(settings.abilityPause);
+        }
+
+        bool IsUseful(AbilityDefinition ability, bool inFight)
+        {
+            if (ability.type == AbilityType.Heal) return self.Health.Current <= settings.healBelow;
+            if (ability.type == AbilityType.IceBox) return self.Health.Current <= settings.iceBoxBelow;
+            if (!inFight || seenFor < settings.reactionTime) return false;
+            bool justHurt = Time.time < alertUntil;
+            if (ability.type is AbilityType.Shield or AbilityType.Grasp) return justHurt;
+            if (ability.type == AbilityType.Swords) return opponentDistance < 5f;
+            if (ability.type == AbilityType.Chain && opponentDistance < 6f) return false;
+            return abilities.ArmedSlot == AbilitySystem.None; // One loaded shot at a time.
         }
 
         // ---------------------------------------------------------------- Explore
@@ -204,7 +219,7 @@ namespace Game.Bots
         void Explore(NetworkPlayer opponent)
         {
             seenFor = 0f;
-            ReloadPressed = weapon.Ammo < weapon.Weapon.magazineSize / 2;
+            TryUseAbility(inFight: false);
 
             Vector3 toGoal = goal - transform.position;
             bool arrived = hasGoal && Flat(toGoal).magnitude < 0.8f && Mathf.Abs(toGoal.y) < 1f;
@@ -216,7 +231,7 @@ namespace Game.Bots
             CheckIfStuck(opponent);
         }
 
-        /// <summary>Usually near the opponent. Otherwise a random drug to collect, or a spawn point.</summary>
+        /// <summary>Usually near the opponent. Otherwise a random spawn point.</summary>
         void PickGoal(NetworkPlayer opponent)
         {
             if (opponent != null && Random.value < settings.huntChance)
@@ -227,11 +242,6 @@ namespace Game.Bots
             }
 
             var options = new List<Vector3>();
-            bool hasFreeSlot = drugs.GetCarried(0) == null || drugs.GetCarried(1) == null;
-            if (settings.usesDrugs && hasFreeSlot)
-                foreach (DrugPickup pickup in FindObjectsByType<DrugPickup>())
-                    if (pickup.IsAvailable) options.Add(pickup.transform.position);
-
             var spawns = FindAnyObjectByType<SpawnPoints>();
             for (int i = 0; i < spawns.Count; i++) options.Add(spawns.Get(i).position);
 

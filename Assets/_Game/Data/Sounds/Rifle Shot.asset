@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a285aaaca301477fb8fc948724008af, type: 3}
+  m_Name: Rifle Shot
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Sounds.SoundCue
+  clips:
+  - {fileID: 8300000, guid: a2b288a000aaa4c3399d10ad8aca0dcb, type: 3}
+  - {fileID: 8300000, guid: 18260138d3fc34e83a57bd613ddad65f, type: 3}
+  - {fileID: 8300000, guid: 3e5d1e182f57c447bb78ecbf93273608, type: 3}
+  - {fileID: 8300000, guid: 7aca29166a16c4719bcb0cc3b1f38ad1, type: 3}
+  volume: 0.5
+  pitchSpread: 0.03
+  loops: 0
+  isFlat: 0
+  near: 3
+  range: 70
+  isAmbience: 0

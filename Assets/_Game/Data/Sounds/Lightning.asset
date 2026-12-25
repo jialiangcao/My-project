@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a285aaaca301477fb8fc948724008af, type: 3}
+  m_Name: Lightning
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Sounds.SoundCue
+  clips:
+  - {fileID: 8300000, guid: c18705d8a23c9442b9f0b783fbeeffd7, type: 3}
+  - {fileID: 8300000, guid: f8c605f22d51846519555376bf47007f, type: 3}
+  - {fileID: 8300000, guid: 60c892d6ada744db5a1d37c9e3cea709, type: 3}
+  volume: 0.42
+  pitchSpread: 0.08
+  loops: 0
+  isFlat: 0
+  near: 4
+  range: 50
+  isAmbience: 0
